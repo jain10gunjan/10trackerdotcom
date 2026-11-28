@@ -110,10 +110,10 @@ export default function OgTrackersCatalogPage() {
 
   const metrics = [
     { label: 'Exam track', value: examCount || '—' },
-    { label: 'Live chapters', value: liveChapters || '—' },
-    { label: 'Total steps', value: totalSteps || '—' },
+    { label: 'Live subjects', value: liveChapters || '—' },
+    { label: 'Total videos', value: totalSteps || '—' },
     {
-      label: user && userCompleted > 0 ? 'Your clears' : 'User track',
+      label: user && userCompleted > 0 ? 'Your clears' : 'My trackers',
       value: user && userCompleted > 0 ? userCompleted : userCount || 0,
     },
   ];

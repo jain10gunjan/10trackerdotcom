@@ -22,19 +22,20 @@ async function fetchWithRetry(url, { signal, retries = 2, backoffMs = 350 } = {}
   throw lastErr || new Error('Request failed');
 }
 
-function buildChapterQuery({ category, chapter, subject, difficulty, page, limit }) {
+function buildChapterQuery({ category, chapter, subject, difficulty, page, limit, topic }) {
   const params = new URLSearchParams();
   params.set('category', category);
   params.set('chapter', chapter);
   if (subject) params.set('subject', subject);
   if (difficulty) params.set('difficulty', difficulty);
+  if (topic) params.set('topic', topic);
   if (page != null) params.set('page', String(page));
   if (limit != null) params.set('limit', String(limit));
   return params.toString();
 }
 
-export async function fetchChapterCounts(category, chapter, subject) {
-  const qs = buildChapterQuery({ category, chapter, subject });
+export async function fetchChapterCounts(category, chapter, subject, topic) {
+  const qs = buildChapterQuery({ category, chapter, subject, topic });
   const res = await fetchWithRetry(`/api/questions/chapter/counts?${qs}`);
   const data = await res.json();
   return {
@@ -45,6 +46,7 @@ export async function fetchChapterCounts(category, chapter, subject) {
     matchedChapter: data.matchedChapter ?? null,
     matchedSlug: data.matchedSlug ?? null,
     matchedSubject: data.matchedSubject ?? null,
+    topic: data.topic ?? null,
   };
 }
 
@@ -56,8 +58,9 @@ export async function fetchChapterQuestions({
   page,
   limit,
   signal,
+  topic,
 }) {
-  const qs = buildChapterQuery({ category, chapter, subject, difficulty, page, limit });
+  const qs = buildChapterQuery({ category, chapter, subject, difficulty, page, limit, topic });
   const res = await fetchWithRetry(`/api/questions/chapter?${qs}`, { signal });
   const data = await res.json();
   return {
@@ -66,6 +69,7 @@ export async function fetchChapterQuestions({
     matchedChapter: data.matchedChapter ?? null,
     matchedSlug: data.matchedSlug ?? null,
     matchedSubject: data.matchedSubject ?? null,
+    topic: data.topic ?? null,
   };
 }
 
@@ -75,8 +79,9 @@ export async function fetchChapterQuestionIds({
   subject,
   difficulty,
   signal,
+  topic,
 }) {
-  const qs = buildChapterQuery({ category, chapter, subject, difficulty });
+  const qs = buildChapterQuery({ category, chapter, subject, difficulty, topic });
   const res = await fetchWithRetry(`/api/questions/chapter/ids?${qs}`, { signal });
   const data = await res.json();
   return {
@@ -84,6 +89,7 @@ export async function fetchChapterQuestionIds({
     matchedChapter: data.matchedChapter ?? null,
     matchedSlug: data.matchedSlug ?? null,
     matchedSubject: data.matchedSubject ?? null,
+    topic: data.topic ?? null,
   };
 }
 

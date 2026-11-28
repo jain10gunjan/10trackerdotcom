@@ -1,7 +1,7 @@
 'use client';
 
 import Link from 'next/link';
-import { ArrowRight, BookOpen, Briefcase, Cpu, Route, Sparkles } from 'lucide-react';
+import { ArrowRight, BookOpen, Briefcase, Cpu, ListChecks, Route } from 'lucide-react';
 import { GUEST_BRAND } from '@/features/guest/components/guestMotion';
 import { homePrimaryBtn } from '@/features/dashboard/lib/studentHomeBrand';
 
@@ -9,8 +9,8 @@ const TRACKS = [
   {
     slug: 'gate-cse',
     title: 'GATE CSE',
-    meta: 'Exam track · chapters',
-    description: 'Watch, practice, and mock on one chapter checklist.',
+    meta: 'Exam track · subjects',
+    description: 'Pick a creator playlist per subject and track watch progress.',
     icon: Cpu,
     href: '/og-trackers/exam/gate-cse',
   },
@@ -90,18 +90,18 @@ function UserTrackCard() {
       />
       <div className="relative min-w-0">
         <span className="inline-flex items-center gap-1.5 rounded-full border border-white/15 bg-white/5 px-2.5 py-1 text-[10px] font-semibold uppercase tracking-[0.14em] text-neutral-200">
-          <Sparkles className="h-3.5 w-3.5" style={{ color: '#8BA3E8' }} />
-          User track
+          <ListChecks className="h-3.5 w-3.5" style={{ color: '#8BA3E8' }} />
+          My trackers
         </span>
         <h3 className="mt-3 text-base font-bold tracking-tight sm:text-lg">
-          Build a private path from a playlist
+          Playlists you’re following
         </h3>
         <p className="mt-1 max-w-xl text-sm leading-relaxed text-neutral-300">
-          Your AI playlist trackers live in User track — separate from shared Exam track paths.
+          One active playlist per subject. Switch anytime — progress stays on every playlist.
         </p>
       </div>
       <span className="relative inline-flex shrink-0 items-center gap-1.5 text-sm font-semibold text-white">
-        Open User track
+        Open my trackers
         <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-0.5" />
       </span>
     </Link>
@@ -127,7 +127,7 @@ export default function DashboardMyRoadmaps() {
             <Route className="h-4 w-4" />
           </span>
           <p className="text-sm text-neutral-600">
-            Prefer the full hub? Browse every live chapter path in one place.
+            Prefer the full hub? Browse exams, subjects, and creator playlists.
           </p>
         </div>
         <Link href="/og-trackers" className={`${homePrimaryBtn} w-full sm:w-auto`}>

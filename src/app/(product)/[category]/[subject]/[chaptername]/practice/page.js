@@ -25,6 +25,7 @@ export default async function ChapterPracticePage({ params, searchParams }) {
   const chapter = sanitizePracticeParam(resolvedParams?.chaptername);
   const difficultyRaw = String(resolvedSearch?.difficulty ?? 'easy').toLowerCase();
   const difficulty = DIFFICULTIES.includes(difficultyRaw) ? difficultyRaw : 'easy';
+  const topic = String(resolvedSearch?.topic ?? '').trim() || null;
 
   let initialData = null;
   if (category && chapter) {
@@ -36,6 +37,7 @@ export default async function ChapterPracticePage({ params, searchParams }) {
         difficulty,
         page: 1,
         limit: QUESTIONS_PER_PAGE,
+        topic,
       });
     } catch (e) {
       console.error('SSR chapter practice bootstrap failed', e);

@@ -8,6 +8,7 @@ import {
   ArrowLeft,
   Loader2,
 } from 'lucide-react';
+import OgBreadcrumbs from '@/features/og-trackers/components/hub/OgBreadcrumbs';
 import OgChapterCard from '@/features/og-trackers/components/hub/OgChapterCard';
 import { HubIcon } from '@/features/og-trackers/components/hub/iconMap';
 import {
@@ -57,14 +58,24 @@ export default function OgExamHubPage() {
   }, [load]);
 
   const filtered = useMemo(() => {
-    if (filter === 'live') return chapters.filter((c) => c.status === 'live' && c.path);
-    if (filter === 'soon') return chapters.filter((c) => c.status !== 'live' || !c.path);
+    if (filter === 'live') {
+      return chapters.filter(
+        (c) => c.status === 'live' && (c.playlistCount > 0 || c.path)
+      );
+    }
+    if (filter === 'soon') {
+      return chapters.filter(
+        (c) => c.status !== 'live' || !(c.playlistCount > 0 || c.path)
+      );
+    }
     return chapters;
   }, [chapters, filter]);
 
   const gridRef = useOgStagger([loading, filtered.length, filter, animate]);
 
-  const liveCount = chapters.filter((c) => c.status === 'live' && c.path).length;
+  const liveCount = chapters.filter(
+    (c) => c.status === 'live' && (c.playlistCount > 0 || c.path)
+  ).length;
 
   return (
     <div
@@ -90,9 +101,15 @@ export default function OgExamHubPage() {
         />
 
         <div className={`relative max-w-7xl mx-auto ${APP_GUTTER} pt-6 sm:pt-8 pb-8 sm:pb-10`}>
+          <OgBreadcrumbs
+            items={[
+              { label: 'OG Trackers', href: '/og-trackers' },
+              { label: exam?.title || 'Exam' },
+            ]}
+          />
           <Link
             href="/og-trackers"
-            className="inline-flex items-center gap-1.5 text-sm font-semibold text-neutral-600 hover:text-neutral-950 mb-5"
+            className="mb-5 inline-flex items-center gap-1.5 text-sm font-semibold text-neutral-600 hover:text-neutral-950"
           >
             <ArrowLeft className="h-4 w-4" />
             All exams
@@ -101,7 +118,7 @@ export default function OgExamHubPage() {
           {loading ? (
             <div className="flex items-center py-16 text-neutral-600">
               <Loader2 className="h-5 w-5 animate-spin mr-2" style={{ color: GUEST_BRAND.blue }} />
-              Loading chapters…
+              Loading subjects…
             </div>
           ) : error ? (
             <div className="flex items-center gap-2 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
@@ -137,7 +154,7 @@ export default function OgExamHubPage() {
                   ) : null}
                   <div className="mt-4 flex flex-wrap gap-2 text-[11px] font-semibold text-neutral-600" data-og-reveal>
                     <span className="rounded-full border border-neutral-200 bg-white px-2.5 py-1">
-                      {liveCount} live · {chapters.length} chapters
+                      {liveCount} live · {chapters.length} subjects
                     </span>
                     {exam.totalSteps > 0 ? (
                       <span className="rounded-full border border-neutral-200 bg-white px-2.5 py-1 tabular-nums">
@@ -156,7 +173,7 @@ export default function OgExamHubPage() {
         <section className={`max-w-7xl mx-auto ${APP_GUTTER} pb-16 sm:pb-20`}>
           <div className="mb-5 flex flex-wrap gap-2">
             {[
-              { id: 'all', label: 'All chapters' },
+              { id: 'all', label: 'All subjects' },
               { id: 'live', label: 'Live' },
               { id: 'soon', label: 'Coming soon' },
             ].map((f) => (
@@ -178,12 +195,16 @@ export default function OgExamHubPage() {
 
           {!filtered.length ? (
             <div className="rounded-2xl border border-dashed border-neutral-200 bg-white px-6 py-14 text-center text-sm text-neutral-600">
-              No chapters in this filter.
+              No subjects in this filter.
             </div>
           ) : (
-            <div ref={gridRef} className="grid gap-4 sm:gap-5 sm:grid-cols-2 xl:grid-cols-3">
+            <div ref={gridRef} className="grid gap-4 sm:grid-cols-2 sm:gap-5 xl:grid-cols-3">
               {filtered.map((chapter) => (
-                <OgChapterCard key={chapter.id} chapter={chapter} />
+                <OgChapterCard
+                  key={chapter.id}
+                  chapter={chapter}
+                  examSlug={exam?.slug || examSlug}
+                />
               ))}
             </div>
           )}

@@ -94,6 +94,13 @@ export function useChapterPractice(options = {}) {
     [searchParams, initialData?.difficulty]
   );
 
+  /** Optional micro-check / topic filter from ?topic= (exact examtracker.topic). */
+  const topicFilter = useMemo(() => {
+    const fromUrl = String(searchParams.get('topic') || '').trim();
+    if (fromUrl) return fromUrl;
+    return String(initialData?.topic || '').trim() || null;
+  }, [searchParams, initialData?.topic]);
+
   const difficultyStorageKey = useMemo(
     () => getDifficultyStorageKey(category, normalizedChapter),
     [category, normalizedChapter]
@@ -162,7 +169,7 @@ export function useChapterPractice(options = {}) {
   const fetchCounts = useCallback(async () => {
     if (!category || !normalizedChapter) return;
     try {
-      const d = await fetchChapterCounts(category, normalizedChapter, subject);
+      const d = await fetchChapterCounts(category, normalizedChapter, subject, topicFilter);
       setCounts({ easy: d.easy, medium: d.medium, hard: d.hard });
       setTotalQ(d.total);
       if (d.matchedChapter) setMatchedChapter(d.matchedChapter);
@@ -170,7 +177,7 @@ export function useChapterPractice(options = {}) {
       setCounts({ easy: 0, medium: 0, hard: 0 });
       setTotalQ(0);
     }
-  }, [category, normalizedChapter, subject]);
+  }, [category, normalizedChapter, subject, topicFilter]);
 
   const fetchDifficultyQuestionIds = useCallback(async (difficulty) => {
     if (!category || !normalizedChapter || !difficulty) return;
@@ -180,6 +187,7 @@ export function useChapterPractice(options = {}) {
         chapter: normalizedChapter,
         subject,
         difficulty,
+        topic: topicFilter,
       });
       const idsArr = (d.ids ?? []).map(progressQuestionId).filter(Boolean);
       setDifficultyIdList(idsArr);
@@ -188,7 +196,7 @@ export function useChapterPractice(options = {}) {
     } catch {
       setDifficultyQuestionIds(new Set());
     }
-  }, [category, normalizedChapter, subject]);
+  }, [category, normalizedChapter, subject, topicFilter]);
 
   const fetchQuestions = useCallback(async (diff, page = 1, append = false) => {
     if (!normalizedChapter || !category) return;
@@ -205,6 +213,7 @@ export function useChapterPractice(options = {}) {
         page,
         limit: QUESTIONS_PER_PAGE,
         signal: ctrl.signal,
+        topic: topicFilter,
       });
       setQuestions((prev) => (append ? [...prev, ...d.questions] : d.questions));
       setHasMore(d.hasMore);
@@ -218,7 +227,7 @@ export function useChapterPractice(options = {}) {
     } finally {
       setLoadingQ(false);
     }
-  }, [category, normalizedChapter, subject]);
+  }, [category, normalizedChapter, subject, topicFilter]);
 
   const fetchUserProgress = useCallback(async () => {
     const uid = userRef.current?.id;
@@ -935,6 +944,7 @@ export function useChapterPractice(options = {}) {
     chapterTitle,
     chapterHref,
     subjectHref,
+    topicFilter,
     matchedChapter,
     difficultyIdList,
     filteredGlobalIndices,

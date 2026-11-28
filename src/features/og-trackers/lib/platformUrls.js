@@ -17,11 +17,15 @@ export function normalizePracticeMeta(raw = {}) {
   const area = slugifyPathSegment(raw.area || raw.category || '');
   const subject = slugifyPathSegment(raw.subject || '');
   const chapter = slugifyPathSegment(raw.chapter || '');
+  // Keep examtracker.topic exact (spaces allowed) — used as ?topic= filter.
+  const topicRaw = String(raw.topic || '').trim();
+  const topic = topicRaw ? topicRaw.slice(0, 200) : null;
   const threshold = Number(raw.completionPercent);
   return {
     area,
     subject,
     chapter,
+    topic,
     completionPercent:
       Number.isFinite(threshold) && threshold > 0 && threshold <= 100
         ? Math.floor(threshold)
@@ -38,7 +42,9 @@ export function normalizeMockMeta(raw = {}) {
 export function buildPracticeChapterUrl(meta) {
   const m = normalizePracticeMeta(meta);
   if (!m.area || !m.subject || !m.chapter) return null;
-  return `/${m.area}/${m.subject}/${m.chapter}/practice`;
+  const base = `/${m.area}/${m.subject}/${m.chapter}/practice`;
+  if (!m.topic) return base;
+  return `${base}?topic=${encodeURIComponent(m.topic)}`;
 }
 
 export function buildMockTestUrl(meta) {

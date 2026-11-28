@@ -15,6 +15,7 @@ export const OG_TRACKER_ICONS = [
   'FileCode',
   'Braces',
   'Sparkles',
+  'PlayCircle',
 ];
 
 export function normalizeTags(tags) {

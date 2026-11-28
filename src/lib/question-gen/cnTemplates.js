@@ -1612,6 +1612,390 @@ function securityExtra(cfg, chapterCfg, difficulty, i) {
   return mcq({ meta, difficulty, ...pack[i % pack.length] });
 }
 
+/** Physical micro: OSI physical role + topologies (Smashers Lec 5–7). */
+function physicalTopologies(cfg, chapterCfg, difficulty, i) {
+  const meta = metaBase(cfg, chapterCfg);
+  const easy = [
+    {
+      question: 'The physical layer is primarily concerned with:',
+      options: [
+        'End-to-end TCP ports',
+        'Bit transmission over a medium (signals, connectors, timing)',
+        'HTTP request routing',
+        'DNS name resolution',
+      ],
+      correct: 1,
+      solution: 'Physical layer moves raw bits; addressing and apps sit above.',
+    },
+    {
+      question: 'In a full mesh of $n$ devices, the number of dedicated links is:',
+      options: ['$n$', '$n-1$', '$n(n-1)/2$', '$2n$'],
+      correct: 2,
+      solution: 'Each pair of nodes needs one undirected link: $n(n-1)/2$.',
+    },
+  ];
+  const medium = [
+    {
+      question: 'Which topology has a single central failure point that disconnects all nodes if it fails?',
+      options: ['Full mesh', 'Star (hub/switch as center)', 'Dual-ring only', 'Complete graph without a center'],
+      correct: 1,
+      solution: 'Star depends on the central hub/switch; its failure isolates leaves.',
+    },
+    {
+      question: 'A bus topology typically uses which medium access idea historically?',
+      options: [
+        'Dedicated circuit per pair always',
+        'Shared coaxial segment with contention (e.g. classic Ethernet)',
+        'Only optical wavelength routing',
+        'BGP path selection',
+      ],
+      correct: 1,
+      solution: 'Classic bus Ethernet shared one cable; stations contended for the medium.',
+    },
+  ];
+  const hard = [
+    {
+      question: 'Compared with star, full mesh scales poorly mainly because:',
+      options: [
+        'It needs fewer cables',
+        'Cable/port count grows as $O(n^2)$',
+        'It cannot use fiber',
+        'It forbids routers',
+      ],
+      correct: 1,
+      solution: 'Links grow quadratically with nodes, so cost and cabling explode.',
+    },
+    {
+      question: 'Hybrid topology means:',
+      options: [
+        'Only wireless links',
+        'A mix of two or more basic topologies (e.g. star-of-stars)',
+        'IPv6-only networks',
+        'A topology without physical media',
+      ],
+      correct: 1,
+      solution: 'Hybrids combine star, bus, ring, etc., for practical campus designs.',
+    },
+  ];
+  const pack = { easy, medium, hard }[difficulty];
+  return mcq({ meta, difficulty, ...pack[i % pack.length] });
+}
+
+/** Physical micro: Manchester encoding + cables (Smashers Lec 8–10). */
+function physicalMedia(cfg, chapterCfg, difficulty, i) {
+  const meta = metaBase(cfg, chapterCfg);
+  const easy = [
+    {
+      question: 'Manchester encoding embeds clock information by:',
+      options: [
+        'Sending DC voltage only',
+        'Using a mid-bit transition for each bit',
+        'Compressing IP headers',
+        'Encrypting the payload',
+      ],
+      correct: 1,
+      solution: 'Each bit has a transition in the middle, aiding synchronization.',
+    },
+    {
+      question: 'Which cable type is most immune to EMI among common LAN media?',
+      options: ['UTP Cat5e', 'Coaxial RG-58', 'Optical fiber', 'Telephone flat cord'],
+      correct: 2,
+      solution: 'Fiber uses light in glass/plastic; it is immune to electrical EMI.',
+    },
+  ];
+  const medium = [
+    {
+      question: 'Differential Manchester differs from plain Manchester mainly because:',
+      options: [
+        'It never has mid-bit transitions',
+        'Bit value is encoded by presence/absence of transition at bit start (plus mid-bit clocking)',
+        'It only works on fiber',
+        'It replaces CRC',
+      ],
+      correct: 1,
+      solution: 'Differential Manchester uses start-of-bit transition polarity relative to the previous bit.',
+    },
+    {
+      question: 'Twisted-pair cable reduces crosstalk primarily by:',
+      options: [
+        'Increasing voltage to 1000 V',
+        'Twisting pairs so induced noise tends to cancel',
+        'Removing insulation',
+        'Using only one wire',
+      ],
+      correct: 1,
+      solution: 'Twists make noise couple equally and cancel differentially.',
+    },
+  ];
+  const hard = [
+    {
+      question: 'For the same bit rate, Manchester coding typically needs roughly how much bandwidth vs NRZ?',
+      options: ['Half', 'About double (higher transition rate)', 'Exactly the same always', 'Zero'],
+      correct: 1,
+      solution: 'Mid-bit transitions raise the signaling rate / bandwidth need vs simple NRZ.',
+    },
+    {
+      question: 'Single-mode fiber vs multimode — which statement is most accurate?',
+      options: [
+        'Single-mode supports longer distances with a narrower core and laser sources',
+        'Multimode always goes farther than single-mode',
+        'Both are identical electrically',
+        'Fiber cannot carry digital bits',
+      ],
+      correct: 0,
+      solution: 'Single-mode’s small core and laser enable long-haul; multimode is shorter-reach/cheaper optics.',
+    },
+  ];
+  const pack = { easy, medium, hard }[difficulty];
+  return mcq({ meta, difficulty, ...pack[i % pack.length] });
+}
+
+/** Physical micro: repeater / hub / bridge / switch (Smashers Lec 11–14). */
+function physicalDevices(cfg, chapterCfg, difficulty, i) {
+  const meta = metaBase(cfg, chapterCfg);
+  const easy = [
+    {
+      question: 'A repeater’s main job is to:',
+      options: [
+        'Route between IP subnets',
+        'Regenerate/amplify signals to extend a segment',
+        'Terminate TLS',
+        'Assign MAC addresses permanently',
+      ],
+      correct: 1,
+      solution: 'Repeaters restore signal quality at the physical layer.',
+    },
+    {
+      question: 'A classic Ethernet hub is best described as a:',
+      options: [
+        'Multiport repeater (shared collision domain)',
+        'Layer-3 firewall',
+        'DNS cache',
+        'NAT gateway',
+      ],
+      correct: 0,
+      solution: 'Hubs flood bits to all ports; all ports share one collision domain.',
+    },
+  ];
+  const medium = [
+    {
+      question: 'A bridge/switch learns forwarding by watching:',
+      options: ['Source MAC addresses in frames', 'TCP sequence numbers only', 'HTTP cookies', 'AS paths'],
+      correct: 0,
+      solution: 'Transparent bridges populate MAC tables from observed source addresses.',
+    },
+    {
+      question: 'Replacing a hub with a switch primarily:',
+      options: [
+        'Merges all ports into one collision domain',
+        'Creates separate collision domains per port (esp. full duplex)',
+        'Removes the need for IP',
+        'Disables CRC',
+      ],
+      correct: 1,
+      solution: 'Switched Ethernet isolates ports; full duplex eliminates classic CSMA/CD collisions.',
+    },
+    {
+      question: 'Hub vs switch — which is true?',
+      options: [
+        'Both always filter on IP destination',
+        'Hub floods every frame to all ports; switch can unicast to the right port',
+        'Switch cannot learn MACs',
+        'Hub routes BGP',
+      ],
+      correct: 1,
+      solution: 'Switches use MAC tables; hubs are dumb multiport repeaters.',
+    },
+  ];
+  const hard = [
+    {
+      question: 'Store-and-forward switching, vs cut-through, usually:',
+      options: [
+        'Forwards before the full frame arrives always',
+        'Buffers the frame (often checks FCS) before sending, dropping many bad frames early',
+        'Only works on hubs',
+        'Disables MAC learning',
+      ],
+      correct: 1,
+      solution: 'Store-and-forward can validate FCS and avoid wasting outbound bandwidth on corrupt frames.',
+    },
+    {
+      question: 'A bridge that connects two Ethernet segments still belongs mainly to which layer?',
+      options: ['Application', 'Transport', 'Data link (with physical ports)', 'BGP control plane only'],
+      correct: 2,
+      solution: 'Bridges/switches forward on MAC; they have physical interfaces but decide at L2.',
+    },
+  ];
+  const pack = { easy, medium, hard }[difficulty];
+  return mcq({ meta, difficulty, ...pack[i % pack.length] });
+}
+
+/** Physical micro: router + collision/broadcast domains (Smashers Lec 15–16). */
+function physicalDomains(cfg, chapterCfg, difficulty, i) {
+  const meta = metaBase(cfg, chapterCfg);
+  const easy = [
+    {
+      question: 'A router interconnects networks primarily using:',
+      options: ['MAC flooding only', 'Network-layer addresses (e.g. IP)', 'HTTP only', 'CRC polynomials'],
+      correct: 1,
+      solution: 'Routers forward between subnets using IP (or other L3) addresses.',
+    },
+    {
+      question: 'In a hubbed Ethernet LAN, all ports typically share:',
+      options: ['One collision domain', 'Zero collision domains', 'One collision domain per IP only', 'Only fiber lambdas'],
+      correct: 0,
+      solution: 'A hub is one big shared medium → one collision domain.',
+    },
+  ];
+  const medium = [
+    {
+      question: 'Broadcast domains are normally separated by a:',
+      options: ['Hub', 'Repeater', 'Router', 'Passive splitter'],
+      correct: 2,
+      solution: 'Routers do not flood L2 broadcasts between interfaces by default.',
+    },
+    {
+      question: 'A 16-port switch in full duplex typically creates how many collision domains?',
+      options: ['1', '2', '16', '256'],
+      correct: 2,
+      solution: 'Each switched port is its own collision domain (and full duplex removes CSMA/CD contention).',
+    },
+    {
+      question: 'How many broadcast domains does a single VLAN on one switch usually form (no router)?',
+      options: ['One per port', 'One for that VLAN', 'Zero', 'One per MAC'],
+      correct: 1,
+      solution: 'A VLAN is one L2 broadcast domain until a router/L3 boundary.',
+    },
+  ];
+  const hard = [
+    {
+      question: 'Hub (4 ports) → switch (replaces hub) → router uplink. Broadcasts from a PC:',
+      options: [
+        'Cross the router into every other subnet automatically',
+        'Stay within the switch’s VLAN/broadcast domain; router stops them at L3',
+        'Are deleted by CRC always',
+        'Become TCP SYNs',
+      ],
+      correct: 1,
+      solution: 'L2 broadcasts flood the VLAN; the router is the broadcast boundary.',
+    },
+    {
+      question: 'Which device reduces collision domains but not broadcast domains by itself?',
+      options: ['Router', 'Layer-2 switch', 'Hub', 'Repeater'],
+      correct: 1,
+      solution: 'L2 switches split collision domains; without VLANs/routing, one big broadcast domain remains.',
+    },
+  ];
+  const pack = { easy, medium, hard }[difficulty];
+  return mcq({ meta, difficulty, ...pack[i % pack.length] });
+}
+
+/** Physical micro: circuit/packet/message switching + uni/multi/broadcast (Lec 17–21). */
+function physicalSwitching(cfg, chapterCfg, difficulty, i) {
+  const meta = metaBase(cfg, chapterCfg);
+  const easy = [
+    {
+      question: 'Circuit switching reserves resources:',
+      options: [
+        'Per packet independently with no path',
+        'Along a dedicated path for the call/session duration',
+        'Only at DNS servers',
+        'Only for CRC',
+      ],
+      correct: 1,
+      solution: 'Classic circuit switching sets up an end-to-end circuit before data transfer.',
+    },
+    {
+      question: 'Unicast delivery means a packet is sent to:',
+      options: ['One specific destination', 'All nodes in the Internet', 'A multicast group only', 'No one'],
+      correct: 0,
+      solution: 'Unicast = single destination address.',
+    },
+  ];
+  const medium = [
+    {
+      question: 'Packet switching’s main advantage over circuit switching for bursty data is:',
+      options: [
+        'Guaranteed dedicated bandwidth always',
+        'Statistical multiplexing / sharing links among flows',
+        'Zero delay always',
+        'No need for addresses',
+      ],
+      correct: 1,
+      solution: 'Idle gaps from one flow can be used by others.',
+    },
+    {
+      question: 'Datagram vs virtual-circuit packet switching — datagrams typically:',
+      options: [
+        'Require a call setup to every destination first',
+        'Carry full addressing and may take independent paths',
+        'Cannot be routed',
+        'Are only used inside hubs',
+      ],
+      correct: 1,
+      solution: 'Connectionless datagrams are routed hop-by-hop; VCs set up a label/path first.',
+    },
+    {
+      question: 'Message switching (store-and-forward whole messages) differs from packet switching mainly because:',
+      options: [
+        'It never stores anything',
+        'It forwards entire messages as units rather than cutting into packets',
+        'It uses only optical wavelengths',
+        'It replaces IP with MAC only',
+      ],
+      correct: 1,
+      solution: 'Classic message switching stores whole messages at intermediates; packet switching fragments into packets.',
+    },
+  ];
+  const hard = [
+    {
+      question: 'Broadcast at L3 (limited broadcast 255.255.255.255) is normally:',
+      options: [
+        'Routed across the entire Internet',
+        'Not forwarded by routers off the local network',
+        'The same as anycast',
+        'Used only for HTTPS',
+      ],
+      correct: 1,
+      solution: 'Limited broadcasts stay on the local link; routers do not forward them.',
+    },
+    {
+      question: 'Multicast is best described as delivery to:',
+      options: [
+        'Exactly one host always',
+        'A subscribed group of receivers',
+        'Every host on Earth',
+        'Only the default gateway',
+      ],
+      correct: 1,
+      solution: 'Multicast targets a group address; interested receivers join the group.',
+    },
+    {
+      question: 'Virtual-circuit packet switching still sends packets, but:',
+      options: [
+        'No state exists in the network',
+        'A path/labels are established so packets follow a configured VC',
+        'IP addresses are banned',
+        'CRC is disabled',
+      ],
+      correct: 1,
+      solution: 'VC setup installs forwarding state; packets then ride that logical circuit.',
+    },
+  ];
+  const pack = { easy, medium, hard }[difficulty];
+  return mcq({ meta, difficulty, ...pack[i % pack.length] });
+}
+
+/** Chapter-end pack: mix of delays/performance-style GATE items for physical layer. */
+function physicalChapterPack(cfg, chapterCfg, difficulty, i) {
+  // Reuse delays + performance + devices variety with this pack's topic.
+  if (difficulty === 'hard' && i % 2 === 0) return delays(cfg, chapterCfg, difficulty, i + 3);
+  if (difficulty === 'medium' && i % 2 === 1) return performance(cfg, chapterCfg, difficulty, i + 2);
+  if (i % 3 === 0) return devices(cfg, chapterCfg, difficulty, i + 5);
+  if (i % 3 === 1) return delays(cfg, chapterCfg, difficulty, i + 7);
+  return performance(cfg, chapterCfg, difficulty, i + 11);
+}
+
 const GENERATORS = {
   layering,
   performance,
@@ -1628,6 +2012,12 @@ const GENERATORS = {
   transportExtra,
   applicationExtra,
   securityExtra,
+  physicalTopologies,
+  physicalMedia,
+  physicalDevices,
+  physicalDomains,
+  physicalSwitching,
+  physicalChapterPack,
 };
 
 export function generateChapterQuestions(cfg, chapterCfg) {

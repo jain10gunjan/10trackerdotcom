@@ -3,7 +3,7 @@
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { motion, useReducedMotion } from 'framer-motion';
-import { ArrowRight, GraduationCap, Sparkles } from 'lucide-react';
+import { ArrowRight, GraduationCap, ListChecks } from 'lucide-react';
 import OgHeroVisual from '@/features/og-trackers/components/hub/OgHeroVisual';
 import { GUEST_BRAND as BRAND } from '@/features/guest/components/guestMotion';
 import { APP_GUTTER, APP_NAV_CONTENT_OFFSET } from '@/lib/appChrome';
@@ -72,15 +72,15 @@ export default function OgTrackersHero({
               {...enter(0.05)}
               className="mt-3 text-[clamp(2.1rem,6.5vw,3.25rem)] font-black tracking-tight text-neutral-950 leading-[1.02] max-w-md"
             >
-              Exam track and User track.
+              Exam → subject → your playlist.
             </motion.h1>
 
             <motion.p
               {...enter(0.12)}
               className="mt-4 text-sm sm:text-[15px] text-neutral-600 leading-relaxed max-w-md"
             >
-              Shared chapter paths in Exam track. Private playlist trackers in User track. Watch,
-              practice, and mock on one checklist.
+              Pick a creator playlist per subject and track watch progress in your account. Switch
+              anytime — old progress stays.
             </motion.p>
 
             <motion.div
@@ -113,27 +113,16 @@ export default function OgTrackersHero({
                 onClick={onOpenUserTrack}
                 className="inline-flex w-full sm:w-auto items-center justify-center gap-2 rounded-xl border border-neutral-300 bg-white px-5 py-3 text-sm font-semibold text-neutral-800 shadow-sm hover:bg-neutral-50"
               >
-                <Sparkles className="h-4 w-4" style={{ color: BRAND.blue }} />
-                Open User track
+                <ListChecks className="h-4 w-4" style={{ color: BRAND.blue }} />
+                My trackers
               </button>
             </motion.div>
 
-            {user ? (
-              <motion.div {...enter(0.26)} className="mt-3">
-                <Link
-                  href="/og-trackers/ai"
-                  className="inline-flex items-center gap-2 text-sm font-semibold"
-                  style={{ color: BRAND.blue }}
-                >
-                  <Sparkles className="h-4 w-4" />
-                  Build from a playlist
-                </Link>
-              </motion.div>
-            ) : (
+            {!user ? (
               <motion.p {...enter(0.26)} className="mt-3 text-xs text-neutral-500 max-w-md">
-                Sign in to save progress and open User track.
+                Sign in to save playlist progress to your account.
               </motion.p>
-            )}
+            ) : null}
 
             <motion.div
               {...enter(0.3)}

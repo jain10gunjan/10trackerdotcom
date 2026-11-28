@@ -41,7 +41,7 @@ const NAV_ALL = [
   { href: "/admin/upsc-prelims", label: "UPSC Prelims", icon: GraduationCap },
 ];
 
-const SHOW_ADMIN_OG_TRACKERS = false;
+const SHOW_ADMIN_OG_TRACKERS = true;
 const NAV = NAV_ALL.filter((item) => SHOW_ADMIN_OG_TRACKERS || !item.launchLater);
 
 export default function AdminShell({ children }) {

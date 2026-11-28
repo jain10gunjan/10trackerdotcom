@@ -7,13 +7,13 @@ const TRACKS = [
   {
     id: 'exam',
     label: 'Exam track',
-    hint: 'Official chapter trackers',
+    hint: 'Subjects & creator playlists',
     Icon: BookOpenCheck,
   },
   {
     id: 'user',
-    label: 'User track',
-    hint: 'Your private playlists',
+    label: 'My trackers',
+    hint: 'Playlists you’re following',
     Icon: UserRound,
   },
 ];

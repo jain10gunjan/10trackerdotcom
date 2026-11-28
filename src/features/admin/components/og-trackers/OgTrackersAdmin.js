@@ -135,6 +135,15 @@ export default function OgTrackersAdmin() {
   const [resources, setResources] = useState([]);
   const [resourceForm, setResourceForm] = useState(emptyResource);
   const [editingResourceId, setEditingResourceId] = useState(null);
+  const [importForm, setImportForm] = useState({
+    examSlug: 'gate-cse',
+    subjectSlug: 'databases',
+    playlistUrl: '',
+    creatorName: '',
+    title: '',
+  });
+  const [importing, setImporting] = useState(false);
+  const [importResult, setImportResult] = useState(null);
 
   const loadPaths = useCallback(async () => {
     setLoading(true);
@@ -201,6 +210,41 @@ export default function OgTrackersAdmin() {
       await loadPaths();
     } catch (err) {
       setError(err.message);
+    }
+  };
+
+  const importPlaylist = async (e) => {
+    e.preventDefault();
+    setError(null);
+    setImportResult(null);
+    setImporting(true);
+    try {
+      const res = await fetch('/api/admin/og-trackers/import-playlist', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        credentials: 'include',
+        body: JSON.stringify({
+          examSlug: importForm.examSlug,
+          subjectSlug: importForm.subjectSlug,
+          playlistUrl: importForm.playlistUrl,
+          creatorName: importForm.creatorName || undefined,
+          title: importForm.title || undefined,
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok || !data.success) throw new Error(data.error || 'Import failed');
+      setImportResult(
+        `Imported ${data.videoCount} videos → ${data.path?.slug || 'path'} under ${data.subject?.title || importForm.subjectSlug}`
+      );
+      setImportForm((prev) => ({ ...prev, playlistUrl: '', creatorName: '', title: '' }));
+      await loadPaths();
+      if (data.path?.id) {
+        setSelectedPathId(data.path.id);
+      }
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setImporting(false);
     }
   };
 
@@ -336,8 +380,7 @@ export default function OgTrackersAdmin() {
         <div>
           <h1 className="text-xl font-semibold text-neutral-900">OG Trackers panel</h1>
           <p className="text-sm text-neutral-600 mt-1">
-            Manage study paths: modules, videos, practice, mocks, coding problems, unlock rules,
-            and weekly goals.
+            Import YouTube playlists under Exam → Subject, or edit paths manually.
           </p>
         </div>
         <Link
@@ -348,6 +391,91 @@ export default function OgTrackersAdmin() {
           View catalog
         </Link>
       </div>
+
+      <form
+        onSubmit={importPlaylist}
+        className="rounded-2xl border border-neutral-200 bg-white p-5 space-y-4 shadow-sm"
+      >
+        <div>
+          <h2 className="text-sm font-semibold text-neutral-900">Import YouTube playlist</h2>
+          <p className="mt-1 text-xs text-neutral-500">
+            Paste a playlist URL. Videos are imported under the subject for students to choose.
+          </p>
+        </div>
+        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+          <label className="text-xs font-medium text-neutral-700 space-y-1">
+            <span>Exam slug</span>
+            <input
+              className="w-full rounded-lg border border-neutral-200 px-3 py-2 text-sm"
+              value={importForm.examSlug}
+              onChange={(e) =>
+                setImportForm((prev) => ({ ...prev, examSlug: e.target.value }))
+              }
+              placeholder="gate-cse"
+              required
+            />
+          </label>
+          <label className="text-xs font-medium text-neutral-700 space-y-1">
+            <span>Subject slug</span>
+            <input
+              className="w-full rounded-lg border border-neutral-200 px-3 py-2 text-sm"
+              value={importForm.subjectSlug}
+              onChange={(e) =>
+                setImportForm((prev) => ({ ...prev, subjectSlug: e.target.value }))
+              }
+              placeholder="databases"
+              required
+            />
+          </label>
+          <label className="text-xs font-medium text-neutral-700 space-y-1 sm:col-span-2 lg:col-span-1">
+            <span>Creator name (optional)</span>
+            <input
+              className="w-full rounded-lg border border-neutral-200 px-3 py-2 text-sm"
+              value={importForm.creatorName}
+              onChange={(e) =>
+                setImportForm((prev) => ({ ...prev, creatorName: e.target.value }))
+              }
+              placeholder="YouTuber name"
+            />
+          </label>
+          <label className="text-xs font-medium text-neutral-700 space-y-1 sm:col-span-2 lg:col-span-2">
+            <span>YouTube playlist URL</span>
+            <input
+              className="w-full rounded-lg border border-neutral-200 px-3 py-2 text-sm"
+              value={importForm.playlistUrl}
+              onChange={(e) =>
+                setImportForm((prev) => ({ ...prev, playlistUrl: e.target.value }))
+              }
+              placeholder="https://www.youtube.com/playlist?list=..."
+              required
+            />
+          </label>
+          <label className="text-xs font-medium text-neutral-700 space-y-1">
+            <span>Display title (optional)</span>
+            <input
+              className="w-full rounded-lg border border-neutral-200 px-3 py-2 text-sm"
+              value={importForm.title}
+              onChange={(e) =>
+                setImportForm((prev) => ({ ...prev, title: e.target.value }))
+              }
+              placeholder="Auto from channel + subject"
+            />
+          </label>
+        </div>
+        <div className="flex flex-wrap items-center gap-3">
+          <button
+            type="submit"
+            disabled={importing}
+            className="inline-flex items-center gap-2 rounded-lg bg-neutral-900 px-4 py-2 text-sm font-semibold text-white disabled:opacity-60"
+          >
+            {importing ? <Loader2 className="h-4 w-4 animate-spin" /> : <Plus className="h-4 w-4" />}
+            Import playlist
+          </button>
+          {importResult ? (
+            <p className="text-sm text-emerald-700">{importResult}</p>
+          ) : null}
+        </div>
+      </form>
 
       {setupHint ? (
         <div className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900">

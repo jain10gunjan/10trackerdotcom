@@ -24,6 +24,7 @@ export async function GET(request) {
     const category = sanitizePracticeParam(searchParams.get('category'));
     const chapter = sanitizePracticeParam(searchParams.get('chapter'));
     const subject = sanitizePracticeParam(searchParams.get('subject'));
+    const topic = String(searchParams.get('topic') || '').trim() || null;
     const difficultyRaw = String(searchParams.get('difficulty') || '').toLowerCase();
     const difficulty = DIFFICULTIES.includes(difficultyRaw) ? difficultyRaw : null;
     const page = Math.max(1, parseInt(searchParams.get('page') || '1', 10) || 1);
@@ -44,6 +45,7 @@ export async function GET(request) {
       page,
       limit: limitParam,
       mirrorImages: false,
+      topic,
     });
 
     return NextResponse.json(result, { status: 200, headers: CACHE_HEADERS });

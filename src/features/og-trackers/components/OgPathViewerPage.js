@@ -25,6 +25,7 @@ import {
 import { useAuth } from '@/context/AuthContext';
 import { OG_PREMIUM_REQUIRED } from '@/lib/siteNav';
 import OgPremiumCheckout from '@/features/og-trackers/components/OgPremiumCheckout';
+import OgBreadcrumbs from '@/features/og-trackers/components/hub/OgBreadcrumbs';
 import { appendOgReturnParams } from '@/features/og-trackers/lib/platformUrls';
 import { ogWatchPath } from '@/features/og-trackers/lib/watchUrl';
 import { GUEST_BRAND, easeOut } from '@/features/guest/components/guestMotion';
@@ -357,9 +358,18 @@ export default function OgPathViewerPage() {
       style={{ paddingTop: APP_NAV_CONTENT_OFFSET }}
     >
       <div className={`mx-auto max-w-3xl ${APP_GUTTER} pt-5 sm:pt-7 pb-8`}>
+        <OgBreadcrumbs
+          items={[
+            { label: 'OG Trackers', href: '/og-trackers' },
+            ...(path.category
+              ? [{ label: path.category, href: '/og-trackers' }]
+              : []),
+            { label: path.title },
+          ]}
+        />
         <Link
           href="/og-trackers"
-          className="inline-flex items-center gap-1.5 text-sm text-neutral-500 hover:text-neutral-900 mb-6"
+          className="mb-6 inline-flex items-center gap-1.5 text-sm text-neutral-500 hover:text-neutral-900"
         >
           <ArrowLeft className="w-4 h-4" />
           All trackers

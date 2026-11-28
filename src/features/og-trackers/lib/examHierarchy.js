@@ -48,9 +48,15 @@ function mapExamRow(row, stats = {}) {
   };
 }
 
-function mapChapterRow(row, path = null) {
-  const total = path?.totalResources || 0;
-  const completed = path?.completedResources || 0;
+function mapChapterRow(row, stats = null) {
+  const playlists = Array.isArray(stats?.playlists) ? stats.playlists : [];
+  const total = stats?.totalResources || 0;
+  const completed = stats?.completedResources || 0;
+  const playlistCount = playlists.length;
+  const active = stats?.activePlaylist || playlists[0] || null;
+  const status =
+    playlistCount > 0 ? 'live' : row.status || 'coming_soon';
+
   return {
     id: row.id,
     slug: row.slug,
@@ -58,17 +64,20 @@ function mapChapterRow(row, path = null) {
     description: row.description || '',
     icon: row.icon || 'BookOpen',
     sortOrder: row.sort_order,
-    status: row.status || 'coming_soon',
-    path: path
+    status,
+    playlistCount,
+    // Primary / active playlist (for progress strip); subject page lists all.
+    path: active
       ? {
-          id: path.id,
-          slug: path.slug,
-          title: path.title,
-          locked: path.locked,
-          isPremium: path.isPremium,
-          totalResources: total,
-          completedResources: completed,
-          percent: path.percent || 0,
+          id: active.id,
+          slug: active.slug,
+          title: active.title,
+          locked: active.locked,
+          isPremium: active.isPremium,
+          totalResources: active.totalResources || total,
+          completedResources: active.completedResources || completed,
+          percent: active.percent || 0,
+          creatorName: active.creatorName || null,
         }
       : null,
   };
@@ -79,13 +88,27 @@ async function loadChapterPathStats(chapterIds, email) {
 
   const supabase = db();
   const chapterColumns =
-    'id, slug, title, description, category, tags, icon, sort_order, is_premium, is_active, chapter_id';
+    'id, slug, title, description, category, tags, icon, sort_order, is_premium, is_active, chapter_id, creator_name, youtube_channel_title, youtube_playlist_id';
   let { data: paths, error } = await supabase
     .from('og_paths')
     .select(chapterColumns)
     .eq('is_active', true)
     .is('owner_email', null)
-    .in('chapter_id', chapterIds);
+    .in('chapter_id', chapterIds)
+    .order('sort_order', { ascending: true });
+
+  if (error && /owner_email|creator_name|youtube_/i.test(error.message || '')) {
+    // Retry with minimal columns if newer creator fields are missing.
+    ({ data: paths, error } = await supabase
+      .from('og_paths')
+      .select(
+        'id, slug, title, description, category, tags, icon, sort_order, is_premium, is_active, chapter_id'
+      )
+      .eq('is_active', true)
+      .is('owner_email', null)
+      .in('chapter_id', chapterIds)
+      .order('sort_order', { ascending: true }));
+  }
 
   if (error && /owner_email/i.test(error.message || '')) {
     console.error('loadChapterPathStats: owner_email filter unavailable', error.message);
@@ -132,6 +155,20 @@ async function loadChapterPathStats(chapterIds, email) {
   }
 
   const { isPremium } = await getUserPremiumState(email);
+  const activeByChapter = {};
+  const userEmail = normalizeEmail(email);
+  if (userEmail && chapterIds.length) {
+    const { data: enrollments } = await supabase
+      .from('og_enrollments')
+      .select('path_id, chapter_id')
+      .eq('user_email', userEmail)
+      .eq('is_active', true)
+      .in('chapter_id', chapterIds);
+    for (const row of enrollments || []) {
+      activeByChapter[row.chapter_id] = row.path_id;
+    }
+  }
+
   const byChapter = {};
 
   for (const p of publicPaths) {
@@ -151,9 +188,27 @@ async function loadChapterPathStats(chapterIds, email) {
       completedResources: completed,
       percent: total > 0 ? Math.round((completed / total) * 100) : 0,
       chapterId: p.chapter_id,
+      creatorName: p.creator_name || p.youtube_channel_title || null,
     };
-    // One primary path per chapter (lowest sort / first)
-    if (!byChapter[p.chapter_id]) byChapter[p.chapter_id] = mapped;
+
+    if (!byChapter[p.chapter_id]) {
+      byChapter[p.chapter_id] = {
+        playlists: [],
+        totalResources: 0,
+        completedResources: 0,
+        activePlaylist: null,
+      };
+    }
+    const bucket = byChapter[p.chapter_id];
+    bucket.playlists.push(mapped);
+    bucket.totalResources += total;
+    bucket.completedResources += completed;
+  }
+
+  for (const [chapterId, bucket] of Object.entries(byChapter)) {
+    const activeId = activeByChapter[chapterId];
+    bucket.activePlaylist =
+      bucket.playlists.find((p) => p.id === activeId) || bucket.playlists[0] || null;
   }
 
   return { byChapter, isPremium };
@@ -208,11 +263,12 @@ export async function listExamHub(email = null) {
     let liveChapterCount = 0;
 
     for (const c of list) {
-      if (c.status === 'live') liveChapterCount += 1;
-      const path = byChapter[c.id];
-      if (path) {
-        totalSteps += path.totalResources || 0;
-        completedSteps += path.completedResources || 0;
+      const stats = byChapter[c.id];
+      const hasPlaylists = (stats?.playlists || []).length > 0;
+      if (c.status === 'live' || hasPlaylists) liveChapterCount += 1;
+      if (stats) {
+        totalSteps += stats.totalResources || 0;
+        completedSteps += stats.completedResources || 0;
       }
     }
 
@@ -374,12 +430,18 @@ export async function getExamBySlug(examSlug, email = null) {
   const chapterIds = (chapters || []).map((c) => c.id);
   const { byChapter } = await loadChapterPathStats(chapterIds, email);
 
-  const mappedChapters = (chapters || []).map((c) => mapChapterRow(c, byChapter[c.id] || null));
+  const mappedChapters = (chapters || []).map((c) =>
+    mapChapterRow(c, byChapter[c.id] || null)
+  );
 
   let totalSteps = 0;
   let completedSteps = 0;
   for (const c of mappedChapters) {
-    if (c.path) {
+    const stats = byChapter[c.id];
+    if (stats) {
+      totalSteps += stats.totalResources || 0;
+      completedSteps += stats.completedResources || 0;
+    } else if (c.path) {
       totalSteps += c.path.totalResources || 0;
       completedSteps += c.path.completedResources || 0;
     }

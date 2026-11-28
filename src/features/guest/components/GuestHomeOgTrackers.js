@@ -15,13 +15,13 @@ import {
 } from '@/features/guest/components/guestMotion';
 
 const POINTS = [
-  { icon: Play, text: 'Watch each day’s lesson in-app — progress is tracked for you' },
-  { icon: Code2, text: 'Pair videos with coding practice and mocks on one checklist' },
-  { icon: Gift, text: 'GATE CSE, DSA, and Placement tracks — free to browse' },
+  { icon: Play, text: 'Choose a YouTuber playlist per subject — watch progress is saved' },
+  { icon: Code2, text: 'Switch creators anytime; your old playlist progress stays' },
+  { icon: Gift, text: 'GATE CSE, DSA, and Placement — free to browse' },
 ];
 
 const SAMPLE_PATHS = [
-  { title: 'GATE CSE', meta: 'Exam track · chapters' },
+  { title: 'GATE CSE', meta: 'Exam track · subjects' },
   { title: 'DSA', meta: 'Interview fundamentals' },
   { title: 'Placement', meta: 'Coding + aptitude loop' },
 ];
@@ -78,10 +78,10 @@ export default function GuestHomeOgTrackers() {
               OG Trackers
             </p>
             <h2 className="mt-1.5 text-2xl sm:text-3xl font-bold tracking-tight text-neutral-950">
-              Exam track and User track, one checklist
+              Exam → subject → your playlist
             </h2>
             <p className="mt-2 text-sm sm:text-base text-neutral-600 leading-relaxed max-w-lg">
-              Shared chapter paths for everyone, plus private playlist trackers when you sign in.
+              Pick a creator playlist for each subject and track progress in your account.
             </p>
             <ul className="mt-5 space-y-3">
               {POINTS.map(({ icon: Icon, text }) => (

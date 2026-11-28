@@ -122,7 +122,13 @@ async function resolveMatchedChapter(supabase, scope) {
   return resolved ?? null;
 }
 
-async function headCount(supabase, scope, matchedChapter, difficulty) {
+function applyTopicFilter(query, topic) {
+  const t = String(topic || '').trim();
+  if (!t) return query;
+  return query.eq('topic', t);
+}
+
+async function headCount(supabase, scope, matchedChapter, difficulty, topic = null) {
   let q = supabase
     .from('examtracker')
     .select('_id', { count: 'exact', head: true })
@@ -131,6 +137,7 @@ async function headCount(supabase, scope, matchedChapter, difficulty) {
   q = applyPublishedOnly(q);
   q = applyChapterFilter(q, matchedChapter, scope.chapterCandidates);
   q = applySubjectFilter(q, scope.subjectCandidates);
+  q = applyTopicFilter(q, topic);
 
   if (difficulty && DIFFICULTIES.includes(difficulty)) {
     q = q.eq('difficulty', difficulty);
@@ -164,7 +171,7 @@ function emptyCounts(scope) {
   };
 }
 
-export async function fetchChapterCountsServer(category, chapter, subject) {
+export async function fetchChapterCountsServer(category, chapter, subject, topic = null) {
   const scope = parseChapterPracticeScope({ category, subject, chapter });
   if (!scope.ok) {
     logPracticeMetric('chapter_invalid_scope', { category, chapter, subject });
@@ -173,27 +180,30 @@ export async function fetchChapterCountsServer(category, chapter, subject) {
 
   const supabase = getSupabase();
   const matchedChapter = await resolveMatchedChapter(supabase, scope);
+  const topicFilter = String(topic || '').trim() || null;
 
   if (!matchedChapter) {
     logPracticeMetric('chapter_empty', {
       category: scope.categoryKey,
       chapter: scope.chapterRaw,
       subject: scope.subjectRaw,
+      topic: topicFilter,
     });
     return emptyCounts(scope);
   }
 
   const [easy, medium, hard, total] = await Promise.all([
-    headCount(supabase, scope, matchedChapter, 'easy'),
-    headCount(supabase, scope, matchedChapter, 'medium'),
-    headCount(supabase, scope, matchedChapter, 'hard'),
-    headCount(supabase, scope, matchedChapter, null),
+    headCount(supabase, scope, matchedChapter, 'easy', topicFilter),
+    headCount(supabase, scope, matchedChapter, 'medium', topicFilter),
+    headCount(supabase, scope, matchedChapter, 'hard', topicFilter),
+    headCount(supabase, scope, matchedChapter, null, topicFilter),
   ]);
 
   return {
     matchedChapter,
     matchedSlug: scope.chapterSlug,
     matchedSubject: scope.subjectRaw,
+    topic: topicFilter,
     counts: { easy, medium, hard },
     total,
     easy,
@@ -209,6 +219,7 @@ async function runChapterSelect({
   page,
   limit,
   selectCols,
+  topic = null,
 }) {
   const supabase = getSupabase();
   const offset = (page - 1) * limit;
@@ -223,6 +234,7 @@ async function runChapterSelect({
   query = applyPublishedOnly(query);
   query = applyChapterFilter(query, matchedChapter || scope.chapterRaw, scope.chapterCandidates);
   query = applySubjectFilter(query, scope.subjectCandidates);
+  query = applyTopicFilter(query, topic);
 
   if (difficulty && DIFFICULTIES.includes(difficulty)) {
     query = query.eq('difficulty', difficulty);
@@ -239,6 +251,7 @@ export async function fetchChapterQuestionsServer({
   page = 1,
   limit = QUESTIONS_PER_PAGE,
   mirrorImages = false,
+  topic = null,
 }) {
   const scope = parseChapterPracticeScope({ category, subject, chapter });
   if (!scope.ok) {
@@ -259,6 +272,7 @@ export async function fetchChapterQuestionsServer({
   const safePage = Math.max(1, Number(page) || 1);
   const safeLimit = Math.min(50, Math.max(1, Number(limit) || QUESTIONS_PER_PAGE));
   const matchedChapter = await resolveMatchedChapter(supabase, scope);
+  const topicFilter = String(topic || '').trim() || null;
 
   let { data, count, error } = await runChapterSelect({
     scope,
@@ -267,6 +281,7 @@ export async function fetchChapterQuestionsServer({
     page: safePage,
     limit: safeLimit,
     selectCols: QUESTION_SELECT,
+    topic: topicFilter,
   });
 
   if (error && isMissingChapterSlugError(error)) {
@@ -277,6 +292,7 @@ export async function fetchChapterQuestionsServer({
       page: safePage,
       limit: safeLimit,
       selectCols: QUESTION_SELECT_LEGACY,
+      topic: topicFilter,
     }));
   }
   if (error) throw error;
@@ -287,6 +303,7 @@ export async function fetchChapterQuestionsServer({
       category: scope.categoryKey,
       chapter: scope.chapterRaw,
       subject: scope.subjectRaw,
+      topic: topicFilter,
       difficulty,
       page: safePage,
     });
@@ -302,6 +319,7 @@ export async function fetchChapterQuestionsServer({
     matchedChapter: questions[0]?.chapter ?? matchedChapter,
     matchedSlug: scope.chapterSlug,
     matchedSubject: scope.subjectRaw,
+    topic: topicFilter,
   };
 }
 
@@ -310,6 +328,7 @@ export async function fetchChapterQuestionIdsServer({
   chapter,
   subject,
   difficulty,
+  topic = null,
 }) {
   const scope = parseChapterPracticeScope({ category, subject, chapter });
   if (!scope.ok) {
@@ -324,6 +343,7 @@ export async function fetchChapterQuestionIdsServer({
 
   const supabase = getSupabase();
   const matchedChapter = await resolveMatchedChapter(supabase, scope);
+  const topicFilter = String(topic || '').trim() || null;
 
   const runIds = async (selectCols) => {
     let query = supabase
@@ -335,6 +355,7 @@ export async function fetchChapterQuestionIdsServer({
     query = applyPublishedOnly(query);
     query = applyChapterFilter(query, matchedChapter || scope.chapterRaw, scope.chapterCandidates);
     query = applySubjectFilter(query, scope.subjectCandidates);
+    query = applyTopicFilter(query, topicFilter);
 
     if (difficulty && DIFFICULTIES.includes(difficulty)) {
       query = query.eq('difficulty', difficulty);
@@ -354,6 +375,7 @@ export async function fetchChapterQuestionIdsServer({
     matchedChapter: rows[0]?.chapter ?? matchedChapter,
     matchedSlug: scope.chapterSlug,
     matchedSubject: scope.subjectRaw,
+    topic: topicFilter,
   };
 }
 
@@ -388,11 +410,13 @@ export async function fetchChapterPracticeInitialData({
   difficulty = 'easy',
   page = 1,
   limit = QUESTIONS_PER_PAGE,
+  topic = null,
 }) {
   const safeDifficulty = DIFFICULTIES.includes(difficulty) ? difficulty : 'easy';
+  const topicFilter = String(topic || '').trim() || null;
 
   const [counts, pageData, idsData] = await Promise.all([
-    fetchChapterCountsServer(category, chapter, subject),
+    fetchChapterCountsServer(category, chapter, subject, topicFilter),
     fetchChapterQuestionsServer({
       category,
       chapter,
@@ -401,12 +425,14 @@ export async function fetchChapterPracticeInitialData({
       page,
       limit,
       mirrorImages: true,
+      topic: topicFilter,
     }),
     fetchChapterQuestionIdsServer({
       category,
       chapter,
       subject,
       difficulty: safeDifficulty,
+      topic: topicFilter,
     }),
   ]);
 
@@ -420,6 +446,7 @@ export async function fetchChapterPracticeInitialData({
     matchedChapter: pageData.matchedChapter ?? counts.matchedChapter ?? idsData.matchedChapter,
     matchedSlug: pageData.matchedSlug ?? counts.matchedSlug ?? idsData.matchedSlug,
     matchedSubject: pageData.matchedSubject ?? counts.matchedSubject ?? idsData.matchedSubject,
+    topic: topicFilter,
     questions: pageData.questions,
     hasMore: pageData.hasMore,
     difficultyIds: idsData.ids,

@@ -23,6 +23,7 @@ export async function POST(request) {
     const resourceId = body.resourceId;
     const percentWatched = body.percentWatched;
     const progressStatus = body.status;
+    const resumeSeconds = body.resumeSeconds ?? body.positionSeconds ?? null;
 
     if (!resourceId) {
       return NextResponse.json(
@@ -35,6 +36,7 @@ export async function POST(request) {
       resourceId,
       percentWatched,
       status: progressStatus,
+      resumeSeconds,
     });
 
     return NextResponse.json({ success: true, progress: row });

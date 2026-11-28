@@ -4,9 +4,9 @@ import {
   listExamHub,
   listPublicPaths,
 } from '@/features/og-trackers/lib/examHierarchy';
+import { listUserEnrollments } from '@/features/og-trackers/lib/enrollmentService';
 import {
   getDashboardStats,
-  listOwnedPaths,
   OG_TRACKERS_SETUP_HINT,
 } from '@/features/og-trackers/lib/ogTrackerService';
 
@@ -15,12 +15,12 @@ export async function GET() {
     const session = await requireSessionEmail();
     const email = session.error ? null : session.email;
 
-    const ownedPromise = listOwnedPaths(email).catch((err) => {
-      console.error('og-trackers listOwnedPaths', err);
-      return { paths: [] };
+    const enrollmentsPromise = listUserEnrollments(email).catch((err) => {
+      console.error('og-trackers listUserEnrollments', err);
+      return { enrollments: [] };
     });
 
-    const [hub, catalog, stats, owned] = await Promise.all([
+    const [hub, catalog, stats, enrolled] = await Promise.all([
       listExamHub(email),
       listPublicPaths(email),
       email
@@ -34,15 +34,27 @@ export async function GET() {
             mocksCompleted: 0,
             isPremium: false,
           }),
-      ownedPromise,
+      enrollmentsPromise,
     ]);
+
+    const mine = (enrolled.enrollments || [])
+      .filter((item) => item.isActive)
+      .map((item) => ({
+        slug: item.slug,
+        title: item.title,
+        percent: item.percent,
+        videoCount: item.videoCount || item.totalResources || 0,
+        practiceCount: 0,
+        mockCount: 0,
+        creatorName: item.creatorName,
+      }));
 
     if (hub.setupRequired || catalog.setupRequired) {
       return NextResponse.json({
         success: true,
         exams: [],
         paths: [],
-        mine: owned.paths || [],
+        mine,
         stats,
         isPremium: hub.isPremium ?? catalog.isPremium,
         hierarchyReady: false,
@@ -55,7 +67,7 @@ export async function GET() {
       success: true,
       exams: hub.exams || [],
       paths: catalog.paths || [],
-      mine: owned.paths || [],
+      mine,
       stats,
       isPremium: hub.isPremium,
       hierarchyReady: Boolean(hub.hierarchyReady),

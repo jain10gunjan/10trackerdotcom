@@ -49,6 +49,7 @@ async function syncPracticeChapter(userEmail, resource) {
     chapter: meta.chapter,
     subject: meta.subject || undefined,
     difficulty: null,
+    topic: meta.topic || null,
   });
 
   const total = ids.length;

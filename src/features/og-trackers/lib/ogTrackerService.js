@@ -757,7 +757,14 @@ export async function getDashboardStats(email) {
  */
 export async function upsertProgress(
   email,
-  { resourceId, percentWatched, status, deviceLabel = null, tokenId = null } = {}
+  {
+    resourceId,
+    percentWatched,
+    status,
+    deviceLabel = null,
+    tokenId = null,
+    resumeSeconds = null,
+  } = {}
 ) {
   const userEmail = normalizeEmail(email);
   if (!userEmail) throw new Error('Authentication required');
@@ -804,6 +811,9 @@ export async function upsertProgress(
   };
   if (deviceLabel) row.last_device_label = String(deviceLabel).slice(0, 120);
   if (tokenId) row.last_token_id = tokenId;
+  if (resumeSeconds != null && Number.isFinite(Number(resumeSeconds))) {
+    row.resume_seconds = Math.max(0, Math.floor(Number(resumeSeconds)));
+  }
 
   let { data, error } = await supabase
     .from('og_progress')
@@ -813,14 +823,15 @@ export async function upsertProgress(
     )
     .single();
 
-  // Columns missing until migration — retry without device fields.
+  // Columns missing until migration — retry without optional fields.
   if (
     error &&
     (error.code === 'PGRST204' ||
-      /last_device_label|last_token_id/i.test(error.message || ''))
+      /last_device_label|last_token_id|resume_seconds/i.test(error.message || ''))
   ) {
     delete row.last_device_label;
     delete row.last_token_id;
+    delete row.resume_seconds;
     const retry = await supabase
       .from('og_progress')
       .upsert(row, { onConflict: 'user_email,resource_id' })

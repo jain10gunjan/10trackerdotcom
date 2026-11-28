@@ -1,0 +1,879 @@
+{
+  "startedAt": "2026-11-28T21:29:32.542Z",
+  "dryRun": false,
+  "pathSlug": "gate-cse-computer-networks-gate-smashers-dlvvv",
+  "config": {
+    "category": "GATE-CSE",
+    "subject": "computer-networks",
+    "status": "published",
+    "seedOffset": 41,
+    "countsByDifficulty": {
+      "easy": 2,
+      "medium": 2,
+      "hard": 2
+    },
+    "chapters": [
+      {
+        "chapter": "physical-layer",
+        "topic": "Physical layer and topologies",
+        "generator": "physicalTopologies",
+        "countsByDifficulty": {
+          "easy": 2,
+          "medium": 2,
+          "hard": 2
+        },
+        "afterLec": 7,
+        "checkTitle": "Check: Physical & topologies"
+      },
+      {
+        "chapter": "physical-layer",
+        "topic": "Encoding cables and media",
+        "generator": "physicalMedia",
+        "countsByDifficulty": {
+          "easy": 2,
+          "medium": 2,
+          "hard": 2
+        },
+        "afterLec": 10,
+        "checkTitle": "Check: Encoding & cables"
+      },
+      {
+        "chapter": "physical-layer",
+        "topic": "Physical layer devices",
+        "generator": "physicalDevices",
+        "countsByDifficulty": {
+          "easy": 2,
+          "medium": 3,
+          "hard": 2
+        },
+        "afterLec": 14,
+        "checkTitle": "Check: Hubs bridges switches"
+      },
+      {
+        "chapter": "physical-layer",
+        "topic": "Collision and broadcast domains",
+        "generator": "physicalDomains",
+        "countsByDifficulty": {
+          "easy": 2,
+          "medium": 3,
+          "hard": 2
+        },
+        "afterLec": 16,
+        "checkTitle": "Check: Collision & broadcast"
+      },
+      {
+        "chapter": "physical-layer",
+        "topic": "Switching and transmission modes",
+        "generator": "physicalSwitching",
+        "countsByDifficulty": {
+          "easy": 2,
+          "medium": 3,
+          "hard": 3
+        },
+        "afterLec": 21,
+        "checkTitle": "Check: Switching modes"
+      },
+      {
+        "chapter": "physical-layer",
+        "topic": "Physical layer GATE pack",
+        "generator": "physicalChapterPack",
+        "countsByDifficulty": {
+          "easy": 5,
+          "medium": 6,
+          "hard": 4
+        },
+        "afterLec": null,
+        "checkTitle": null
+      }
+    ]
+  },
+  "questions": [
+    {
+      "_id": "5fed9e73-9afd-4669-8439-d7bf292c0d5a",
+      "chapter": "physical-layer",
+      "topic": "Physical layer and topologies",
+      "difficulty": "easy",
+      "status": "published",
+      "verification_status": null,
+      "source": "db_confirmed"
+    },
+    {
+      "_id": "733299fc-279e-49b9-89f8-e533a893524d",
+      "chapter": "physical-layer",
+      "topic": "Physical layer and topologies",
+      "difficulty": "easy",
+      "status": "published",
+      "verification_status": null,
+      "source": "db_confirmed"
+    },
+    {
+      "_id": "54cb67a5-78dd-4e8c-bd9a-7f1945cea207",
+      "chapter": "physical-layer",
+      "topic": "Physical layer and topologies",
+      "difficulty": "medium",
+      "status": "published",
+      "verification_status": null,
+      "source": "db_confirmed"
+    },
+    {
+      "_id": "dc99af2c-8d2c-46ff-8cc1-2f045d5801d3",
+      "chapter": "physical-layer",
+      "topic": "Physical layer and topologies",
+      "difficulty": "medium",
+      "status": "published",
+      "verification_status": null,
+      "source": "db_confirmed"
+    },
+    {
+      "_id": "f5a2d080-a773-41d5-bee4-644522f5e71c",
+      "chapter": "physical-layer",
+      "topic": "Physical layer and topologies",
+      "difficulty": "hard",
+      "status": "published",
+      "verification_status": null,
+      "source": "db_confirmed"
+    },
+    {
+      "_id": "dcd913bb-d30b-4e41-8759-4527f8e753ac",
+      "chapter": "physical-layer",
+      "topic": "Physical layer and topologies",
+      "difficulty": "hard",
+      "status": "published",
+      "verification_status": null,
+      "source": "db_confirmed"
+    },
+    {
+      "_id": "151a57d5-fd9f-49cd-8d39-f4e7afda34a1",
+      "chapter": "physical-layer",
+      "topic": "Encoding cables and media",
+      "difficulty": "easy",
+      "status": "published",
+      "verification_status": null,
+      "source": "db_confirmed"
+    },
+    {
+      "_id": "54113b52-374b-4324-9368-d39a77b1e26e",
+      "chapter": "physical-layer",
+      "topic": "Encoding cables and media",
+      "difficulty": "easy",
+      "status": "published",
+      "verification_status": null,
+      "source": "db_confirmed"
+    },
+    {
+      "_id": "d0bc199e-bbbc-4e26-be61-672703ba79bb",
+      "chapter": "physical-layer",
+      "topic": "Encoding cables and media",
+      "difficulty": "medium",
+      "status": "published",
+      "verification_status": null,
+      "source": "db_confirmed"
+    },
+    {
+      "_id": "0b134ef5-c241-43f5-834f-d101b2863b37",
+      "chapter": "physical-layer",
+      "topic": "Encoding cables and media",
+      "difficulty": "medium",
+      "status": "published",
+      "verification_status": null,
+      "source": "db_confirmed"
+    },
+    {
+      "_id": "dce718dc-93dc-41d7-a0d0-a0e05c015832",
+      "chapter": "physical-layer",
+      "topic": "Encoding cables and media",
+      "difficulty": "hard",
+      "status": "published",
+      "verification_status": null,
+      "source": "db_confirmed"
+    },
+    {
+      "_id": "55b1d6e5-b1a8-40ec-8d4a-ba2a71c3e87c",
+      "chapter": "physical-layer",
+      "topic": "Encoding cables and media",
+      "difficulty": "hard",
+      "status": "published",
+      "verification_status": null,
+      "source": "db_confirmed"
+    },
+    {
+      "_id": "cb3415f5-5d74-41e8-a5bb-ce813a48da14",
+      "chapter": "physical-layer",
+      "topic": "Physical layer devices",
+      "difficulty": "easy",
+      "status": "published",
+      "verification_status": null,
+      "source": "db_confirmed"
+    },
+    {
+      "_id": "09bd8ccd-3cce-46cd-8c78-b352df96aeef",
+      "chapter": "physical-layer",
+      "topic": "Physical layer devices",
+      "difficulty": "easy",
+      "status": "published",
+      "verification_status": null,
+      "source": "db_confirmed"
+    },
+    {
+      "_id": "c924a266-6566-4309-81e0-4768ca5b29e3",
+      "chapter": "physical-layer",
+      "topic": "Physical layer devices",
+      "difficulty": "medium",
+      "status": "published",
+      "verification_status": null,
+      "source": "db_confirmed"
+    },
+    {
+      "_id": "8742388a-a6f3-44e2-86c8-b6894929dc5b",
+      "chapter": "physical-layer",
+      "topic": "Physical layer devices",
+      "difficulty": "medium",
+      "status": "published",
+      "verification_status": null,
+      "source": "db_confirmed"
+    },
+    {
+      "_id": "617a169f-1c04-459a-a788-07c4809b2690",
+      "chapter": "physical-layer",
+      "topic": "Physical layer devices",
+      "difficulty": "medium",
+      "status": "published",
+      "verification_status": null,
+      "source": "db_confirmed"
+    },
+    {
+      "_id": "a16a61f9-3c9f-4d8c-a541-44aa08558e45",
+      "chapter": "physical-layer",
+      "topic": "Physical layer devices",
+      "difficulty": "hard",
+      "status": "published",
+      "verification_status": null,
+      "source": "db_confirmed"
+    },
+    {
+      "_id": "14fb1880-9a46-4ed1-b68a-1763afcf586c",
+      "chapter": "physical-layer",
+      "topic": "Physical layer devices",
+      "difficulty": "hard",
+      "status": "published",
+      "verification_status": null,
+      "source": "db_confirmed"
+    },
+    {
+      "_id": "32c2348f-fc51-473b-aab4-65a7088305b1",
+      "chapter": "physical-layer",
+      "topic": "Collision and broadcast domains",
+      "difficulty": "easy",
+      "status": "published",
+      "verification_status": null,
+      "source": "db_confirmed"
+    },
+    {
+      "_id": "ef5fe2b3-4187-4621-90f1-47c9a45a8d1c",
+      "chapter": "physical-layer",
+      "topic": "Collision and broadcast domains",
+      "difficulty": "easy",
+      "status": "published",
+      "verification_status": null,
+      "source": "db_confirmed"
+    },
+    {
+      "_id": "de4d8535-5ca1-438c-9151-29283eebe4c6",
+      "chapter": "physical-layer",
+      "topic": "Collision and broadcast domains",
+      "difficulty": "medium",
+      "status": "published",
+      "verification_status": null,
+      "source": "db_confirmed"
+    },
+    {
+      "_id": "9773109a-f42a-41db-ad00-e09e0fb850ce",
+      "chapter": "physical-layer",
+      "topic": "Collision and broadcast domains",
+      "difficulty": "medium",
+      "status": "published",
+      "verification_status": null,
+      "source": "db_confirmed"
+    },
+    {
+      "_id": "1938ac77-c5f6-4ba6-aead-62dc21d4ab5b",
+      "chapter": "physical-layer",
+      "topic": "Collision and broadcast domains",
+      "difficulty": "medium",
+      "status": "published",
+      "verification_status": null,
+      "source": "db_confirmed"
+    },
+    {
+      "_id": "6e550804-77de-4844-bc86-31c907840b40",
+      "chapter": "physical-layer",
+      "topic": "Collision and broadcast domains",
+      "difficulty": "hard",
+      "status": "published",
+      "verification_status": null,
+      "source": "db_confirmed"
+    },
+    {
+      "_id": "ebbf122e-663d-4250-8747-62f7d5b440a0",
+      "chapter": "physical-layer",
+      "topic": "Collision and broadcast domains",
+      "difficulty": "hard",
+      "status": "published",
+      "verification_status": null,
+      "source": "db_confirmed"
+    },
+    {
+      "_id": "6fdb9d49-eacf-4d92-a687-037b2c45f3bf",
+      "chapter": "physical-layer",
+      "topic": "Switching and transmission modes",
+      "difficulty": "easy",
+      "status": "published",
+      "verification_status": null,
+      "source": "db_confirmed"
+    },
+    {
+      "_id": "32eb3132-9cd0-4235-948c-320044026c04",
+      "chapter": "physical-layer",
+      "topic": "Switching and transmission modes",
+      "difficulty": "easy",
+      "status": "published",
+      "verification_status": null,
+      "source": "db_confirmed"
+    },
+    {
+      "_id": "1c96716a-6c50-40fb-a1a6-10cf70b3a7f2",
+      "chapter": "physical-layer",
+      "topic": "Switching and transmission modes",
+      "difficulty": "medium",
+      "status": "published",
+      "verification_status": null,
+      "source": "db_confirmed"
+    },
+    {
+      "_id": "cbf83a96-1c52-415f-adbc-ad0fe8d7dc57",
+      "chapter": "physical-layer",
+      "topic": "Switching and transmission modes",
+      "difficulty": "medium",
+      "status": "published",
+      "verification_status": null,
+      "source": "db_confirmed"
+    },
+    {
+      "_id": "d7701d18-3e83-457e-b8d6-c7902902f152",
+      "chapter": "physical-layer",
+      "topic": "Switching and transmission modes",
+      "difficulty": "medium",
+      "status": "published",
+      "verification_status": null,
+      "source": "db_confirmed"
+    },
+    {
+      "_id": "b290c16f-a87e-4843-a79a-dcbcdceafd5e",
+      "chapter": "physical-layer",
+      "topic": "Switching and transmission modes",
+      "difficulty": "hard",
+      "status": "published",
+      "verification_status": null,
+      "source": "db_confirmed"
+    },
+    {
+      "_id": "420d0524-b085-454b-8aa1-4d190df53fb6",
+      "chapter": "physical-layer",
+      "topic": "Switching and transmission modes",
+      "difficulty": "hard",
+      "status": "published",
+      "verification_status": null,
+      "source": "db_confirmed"
+    },
+    {
+      "_id": "65e1716f-58aa-468d-a174-56a02725baaf",
+      "chapter": "physical-layer",
+      "topic": "Switching and transmission modes",
+      "difficulty": "hard",
+      "status": "published",
+      "verification_status": null,
+      "source": "db_confirmed"
+    },
+    {
+      "_id": "b23af17a-f63b-479c-a9ba-cd3c85fb8e60",
+      "chapter": "physical-layer",
+      "topic": "Physical layer GATE pack",
+      "difficulty": "easy",
+      "status": "published",
+      "verification_status": null,
+      "source": "db_confirmed"
+    },
+    {
+      "_id": "6b776383-4868-4669-975d-83a86f3c5279",
+      "chapter": "physical-layer",
+      "topic": "Physical layer GATE pack",
+      "difficulty": "easy",
+      "status": "published",
+      "verification_status": null,
+      "source": "db_confirmed"
+    },
+    {
+      "_id": "0f5bb047-03f4-406f-8b20-14e9f90c9481",
+      "chapter": "physical-layer",
+      "topic": "Physical layer GATE pack",
+      "difficulty": "easy",
+      "status": "published",
+      "verification_status": null,
+      "source": "db_confirmed"
+    },
+    {
+      "_id": "12f9ced4-6f1b-4c79-b428-ec2d609c6ebe",
+      "chapter": "physical-layer",
+      "topic": "Physical layer GATE pack",
+      "difficulty": "easy",
+      "status": "published",
+      "verification_status": null,
+      "source": "db_confirmed"
+    },
+    {
+      "_id": "b9dd34c0-8744-4015-819f-73e50b12bb32",
+      "chapter": "physical-layer",
+      "topic": "Physical layer GATE pack",
+      "difficulty": "easy",
+      "status": "published",
+      "verification_status": null,
+      "source": "db_confirmed"
+    },
+    {
+      "_id": "56c5136f-177d-40ef-b456-59b11320722f",
+      "chapter": "physical-layer",
+      "topic": "Physical layer GATE pack",
+      "difficulty": "medium",
+      "status": "published",
+      "verification_status": null,
+      "source": "db_confirmed"
+    },
+    {
+      "_id": "f5cf214d-8e72-43b0-9fca-45c2e25aac27",
+      "chapter": "physical-layer",
+      "topic": "Physical layer GATE pack",
+      "difficulty": "medium",
+      "status": "published",
+      "verification_status": null,
+      "source": "db_confirmed"
+    },
+    {
+      "_id": "67282f9e-5e26-42d8-8a5e-b56a52b30e52",
+      "chapter": "physical-layer",
+      "topic": "Physical layer GATE pack",
+      "difficulty": "medium",
+      "status": "published",
+      "verification_status": null,
+      "source": "db_confirmed"
+    },
+    {
+      "_id": "52ae2178-d80a-462a-bc9f-1b6ef0f0aab9",
+      "chapter": "physical-layer",
+      "topic": "Physical layer GATE pack",
+      "difficulty": "medium",
+      "status": "published",
+      "verification_status": null,
+      "source": "db_confirmed"
+    },
+    {
+      "_id": "40280178-6466-404c-97cf-58956c264467",
+      "chapter": "physical-layer",
+      "topic": "Physical layer GATE pack",
+      "difficulty": "medium",
+      "status": "published",
+      "verification_status": null,
+      "source": "db_confirmed"
+    },
+    {
+      "_id": "642ba788-62bb-43d0-a229-cb65b43efc55",
+      "chapter": "physical-layer",
+      "topic": "Physical layer GATE pack",
+      "difficulty": "medium",
+      "status": "published",
+      "verification_status": null,
+      "source": "db_confirmed"
+    },
+    {
+      "_id": "4e2fe6a5-977c-421d-a674-46391d5e22cc",
+      "chapter": "physical-layer",
+      "topic": "Physical layer GATE pack",
+      "difficulty": "hard",
+      "status": "published",
+      "verification_status": null,
+      "source": "db_confirmed"
+    },
+    {
+      "_id": "b211582a-caf2-490c-9606-bceb512351a5",
+      "chapter": "physical-layer",
+      "topic": "Physical layer GATE pack",
+      "difficulty": "hard",
+      "status": "published",
+      "verification_status": null,
+      "source": "db_confirmed"
+    },
+    {
+      "_id": "4066c69a-db9d-49a1-8401-97ae701a56dd",
+      "chapter": "physical-layer",
+      "topic": "Physical layer GATE pack",
+      "difficulty": "hard",
+      "status": "published",
+      "verification_status": null,
+      "source": "db_confirmed"
+    },
+    {
+      "_id": "674edfc2-721c-4575-8397-3e2ae47de560",
+      "chapter": "physical-layer",
+      "topic": "Physical layer GATE pack",
+      "difficulty": "hard",
+      "status": "published",
+      "verification_status": null,
+      "source": "db_confirmed"
+    }
+  ],
+  "pathInserts": {
+    "inserted": [
+      {
+        "id": "87ffab70-6036-4a6b-8328-86927d8ec5e1",
+        "title": "Check: Physical & topologies",
+        "afterLec": 7,
+        "afterVideo": "Lec-7: Topologies in Computer Networks | Part-2 | All imp points of Mesh, Star, Hub, Bus, Hybrid",
+        "topic": "Physical layer and topologies",
+        "external_url": "/gate-cse/computer-networks/physical-layer/practice?topic=Physical%20layer%20and%20topologies"
+      },
+      {
+        "id": "ade1478b-a458-40b8-beee-dbfbd0532e02",
+        "title": "Check: Encoding & cables",
+        "afterLec": 10,
+        "afterVideo": "Lec-10: Types Of Cables in Computer Networks | Coaxial, twisted pair, fibre optic cable",
+        "topic": "Encoding cables and media",
+        "external_url": "/gate-cse/computer-networks/physical-layer/practice?topic=Encoding%20cables%20and%20media"
+      },
+      {
+        "id": "103ff7c4-090c-40ed-b766-beba8536c7a5",
+        "title": "Check: Hubs bridges switches",
+        "afterLec": 14,
+        "afterVideo": "Lec-14: Switch, Hub & Bridge Explained - What's the difference?",
+        "topic": "Physical layer devices",
+        "external_url": "/gate-cse/computer-networks/physical-layer/practice?topic=Physical%20layer%20devices"
+      },
+      {
+        "id": "ad8f5ef5-e954-4ca4-a419-66ef94c3caf9",
+        "title": "Check: Collision & broadcast",
+        "afterLec": 16,
+        "afterVideo": "Lec-16: Collision Domain Vs. Broadcast Domain | Repeater, Hub, Bridge, Switch, Router | Networks",
+        "topic": "Collision and broadcast domains",
+        "external_url": "/gate-cse/computer-networks/physical-layer/practice?topic=Collision%20and%20broadcast%20domains"
+      },
+      {
+        "id": "73750b24-6723-4330-8734-1018f5037560",
+        "title": "Check: Switching modes",
+        "afterLec": 21,
+        "afterVideo": "Lec-21: Unicast, Broadcast & Multicast in Computer Networks",
+        "topic": "Switching and transmission modes",
+        "external_url": "/gate-cse/computer-networks/physical-layer/practice?topic=Switching%20and%20transmission%20modes"
+      }
+    ],
+    "skipped": []
+  },
+  "errors": [],
+  "insertResult": {
+    "inserted": 49,
+    "ids": [
+      {
+        "_id": "5fed9e73-9afd-4669-8439-d7bf292c0d5a",
+        "chapter": "physical-layer",
+        "topic": "Physical layer and topologies",
+        "difficulty": "easy"
+      },
+      {
+        "_id": "733299fc-279e-49b9-89f8-e533a893524d",
+        "chapter": "physical-layer",
+        "topic": "Physical layer and topologies",
+        "difficulty": "easy"
+      },
+      {
+        "_id": "54cb67a5-78dd-4e8c-bd9a-7f1945cea207",
+        "chapter": "physical-layer",
+        "topic": "Physical layer and topologies",
+        "difficulty": "medium"
+      },
+      {
+        "_id": "dc99af2c-8d2c-46ff-8cc1-2f045d5801d3",
+        "chapter": "physical-layer",
+        "topic": "Physical layer and topologies",
+        "difficulty": "medium"
+      },
+      {
+        "_id": "f5a2d080-a773-41d5-bee4-644522f5e71c",
+        "chapter": "physical-layer",
+        "topic": "Physical layer and topologies",
+        "difficulty": "hard"
+      },
+      {
+        "_id": "dcd913bb-d30b-4e41-8759-4527f8e753ac",
+        "chapter": "physical-layer",
+        "topic": "Physical layer and topologies",
+        "difficulty": "hard"
+      },
+      {
+        "_id": "151a57d5-fd9f-49cd-8d39-f4e7afda34a1",
+        "chapter": "physical-layer",
+        "topic": "Encoding cables and media",
+        "difficulty": "easy"
+      },
+      {
+        "_id": "54113b52-374b-4324-9368-d39a77b1e26e",
+        "chapter": "physical-layer",
+        "topic": "Encoding cables and media",
+        "difficulty": "easy"
+      },
+      {
+        "_id": "d0bc199e-bbbc-4e26-be61-672703ba79bb",
+        "chapter": "physical-layer",
+        "topic": "Encoding cables and media",
+        "difficulty": "medium"
+      },
+      {
+        "_id": "0b134ef5-c241-43f5-834f-d101b2863b37",
+        "chapter": "physical-layer",
+        "topic": "Encoding cables and media",
+        "difficulty": "medium"
+      },
+      {
+        "_id": "dce718dc-93dc-41d7-a0d0-a0e05c015832",
+        "chapter": "physical-layer",
+        "topic": "Encoding cables and media",
+        "difficulty": "hard"
+      },
+      {
+        "_id": "55b1d6e5-b1a8-40ec-8d4a-ba2a71c3e87c",
+        "chapter": "physical-layer",
+        "topic": "Encoding cables and media",
+        "difficulty": "hard"
+      },
+      {
+        "_id": "cb3415f5-5d74-41e8-a5bb-ce813a48da14",
+        "chapter": "physical-layer",
+        "topic": "Physical layer devices",
+        "difficulty": "easy"
+      },
+      {
+        "_id": "09bd8ccd-3cce-46cd-8c78-b352df96aeef",
+        "chapter": "physical-layer",
+        "topic": "Physical layer devices",
+        "difficulty": "easy"
+      },
+      {
+        "_id": "c924a266-6566-4309-81e0-4768ca5b29e3",
+        "chapter": "physical-layer",
+        "topic": "Physical layer devices",
+        "difficulty": "medium"
+      },
+      {
+        "_id": "8742388a-a6f3-44e2-86c8-b6894929dc5b",
+        "chapter": "physical-layer",
+        "topic": "Physical layer devices",
+        "difficulty": "medium"
+      },
+      {
+        "_id": "617a169f-1c04-459a-a788-07c4809b2690",
+        "chapter": "physical-layer",
+        "topic": "Physical layer devices",
+        "difficulty": "medium"
+      },
+      {
+        "_id": "a16a61f9-3c9f-4d8c-a541-44aa08558e45",
+        "chapter": "physical-layer",
+        "topic": "Physical layer devices",
+        "difficulty": "hard"
+      },
+      {
+        "_id": "14fb1880-9a46-4ed1-b68a-1763afcf586c",
+        "chapter": "physical-layer",
+        "topic": "Physical layer devices",
+        "difficulty": "hard"
+      },
+      {
+        "_id": "32c2348f-fc51-473b-aab4-65a7088305b1",
+        "chapter": "physical-layer",
+        "topic": "Collision and broadcast domains",
+        "difficulty": "easy"
+      },
+      {
+        "_id": "ef5fe2b3-4187-4621-90f1-47c9a45a8d1c",
+        "chapter": "physical-layer",
+        "topic": "Collision and broadcast domains",
+        "difficulty": "easy"
+      },
+      {
+        "_id": "de4d8535-5ca1-438c-9151-29283eebe4c6",
+        "chapter": "physical-layer",
+        "topic": "Collision and broadcast domains",
+        "difficulty": "medium"
+      },
+      {
+        "_id": "9773109a-f42a-41db-ad00-e09e0fb850ce",
+        "chapter": "physical-layer",
+        "topic": "Collision and broadcast domains",
+        "difficulty": "medium"
+      },
+      {
+        "_id": "1938ac77-c5f6-4ba6-aead-62dc21d4ab5b",
+        "chapter": "physical-layer",
+        "topic": "Collision and broadcast domains",
+        "difficulty": "medium"
+      },
+      {
+        "_id": "6e550804-77de-4844-bc86-31c907840b40",
+        "chapter": "physical-layer",
+        "topic": "Collision and broadcast domains",
+        "difficulty": "hard"
+      },
+      {
+        "_id": "ebbf122e-663d-4250-8747-62f7d5b440a0",
+        "chapter": "physical-layer",
+        "topic": "Collision and broadcast domains",
+        "difficulty": "hard"
+      },
+      {
+        "_id": "6fdb9d49-eacf-4d92-a687-037b2c45f3bf",
+        "chapter": "physical-layer",
+        "topic": "Switching and transmission modes",
+        "difficulty": "easy"
+      },
+      {
+        "_id": "32eb3132-9cd0-4235-948c-320044026c04",
+        "chapter": "physical-layer",
+        "topic": "Switching and transmission modes",
+        "difficulty": "easy"
+      },
+      {
+        "_id": "1c96716a-6c50-40fb-a1a6-10cf70b3a7f2",
+        "chapter": "physical-layer",
+        "topic": "Switching and transmission modes",
+        "difficulty": "medium"
+      },
+      {
+        "_id": "cbf83a96-1c52-415f-adbc-ad0fe8d7dc57",
+        "chapter": "physical-layer",
+        "topic": "Switching and transmission modes",
+        "difficulty": "medium"
+      },
+      {
+        "_id": "d7701d18-3e83-457e-b8d6-c7902902f152",
+        "chapter": "physical-layer",
+        "topic": "Switching and transmission modes",
+        "difficulty": "medium"
+      },
+      {
+        "_id": "b290c16f-a87e-4843-a79a-dcbcdceafd5e",
+        "chapter": "physical-layer",
+        "topic": "Switching and transmission modes",
+        "difficulty": "hard"
+      },
+      {
+        "_id": "420d0524-b085-454b-8aa1-4d190df53fb6",
+        "chapter": "physical-layer",
+        "topic": "Switching and transmission modes",
+        "difficulty": "hard"
+      },
+      {
+        "_id": "65e1716f-58aa-468d-a174-56a02725baaf",
+        "chapter": "physical-layer",
+        "topic": "Switching and transmission modes",
+        "difficulty": "hard"
+      },
+      {
+        "_id": "b23af17a-f63b-479c-a9ba-cd3c85fb8e60",
+        "chapter": "physical-layer",
+        "topic": "Physical layer GATE pack",
+        "difficulty": "easy"
+      },
+      {
+        "_id": "6b776383-4868-4669-975d-83a86f3c5279",
+        "chapter": "physical-layer",
+        "topic": "Physical layer GATE pack",
+        "difficulty": "easy"
+      },
+      {
+        "_id": "0f5bb047-03f4-406f-8b20-14e9f90c9481",
+        "chapter": "physical-layer",
+        "topic": "Physical layer GATE pack",
+        "difficulty": "easy"
+      },
+      {
+        "_id": "12f9ced4-6f1b-4c79-b428-ec2d609c6ebe",
+        "chapter": "physical-layer",
+        "topic": "Physical layer GATE pack",
+        "difficulty": "easy"
+      },
+      {
+        "_id": "b9dd34c0-8744-4015-819f-73e50b12bb32",
+        "chapter": "physical-layer",
+        "topic": "Physical layer GATE pack",
+        "difficulty": "easy"
+      },
+      {
+        "_id": "56c5136f-177d-40ef-b456-59b11320722f",
+        "chapter": "physical-layer",
+        "topic": "Physical layer GATE pack",
+        "difficulty": "medium"
+      },
+      {
+        "_id": "f5cf214d-8e72-43b0-9fca-45c2e25aac27",
+        "chapter": "physical-layer",
+        "topic": "Physical layer GATE pack",
+        "difficulty": "medium"
+      },
+      {
+        "_id": "67282f9e-5e26-42d8-8a5e-b56a52b30e52",
+        "chapter": "physical-layer",
+        "topic": "Physical layer GATE pack",
+        "difficulty": "medium"
+      },
+      {
+        "_id": "52ae2178-d80a-462a-bc9f-1b6ef0f0aab9",
+        "chapter": "physical-layer",
+        "topic": "Physical layer GATE pack",
+        "difficulty": "medium"
+      },
+      {
+        "_id": "40280178-6466-404c-97cf-58956c264467",
+        "chapter": "physical-layer",
+        "topic": "Physical layer GATE pack",
+        "difficulty": "medium"
+      },
+      {
+        "_id": "642ba788-62bb-43d0-a229-cb65b43efc55",
+        "chapter": "physical-layer",
+        "topic": "Physical layer GATE pack",
+        "difficulty": "medium"
+      },
+      {
+        "_id": "4e2fe6a5-977c-421d-a674-46391d5e22cc",
+        "chapter": "physical-layer",
+        "topic": "Physical layer GATE pack",
+        "difficulty": "hard"
+      },
+      {
+        "_id": "b211582a-caf2-490c-9606-bceb512351a5",
+        "chapter": "physical-layer",
+        "topic": "Physical layer GATE pack",
+        "difficulty": "hard"
+      },
+      {
+        "_id": "4066c69a-db9d-49a1-8401-97ae701a56dd",
+        "chapter": "physical-layer",
+        "topic": "Physical layer GATE pack",
+        "difficulty": "hard"
+      },
+      {
+        "_id": "674edfc2-721c-4575-8397-3e2ae47de560",
+        "chapter": "physical-layer",
+        "topic": "Physical layer GATE pack",
+        "difficulty": "hard"
+      }
+    ]
+  },
+  "finishedAt": "2026-11-28T21:29:44.899Z"
+}

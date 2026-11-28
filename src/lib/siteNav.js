@@ -17,6 +17,9 @@ import {
  */
 export const SHOW_OG_TRACKERS = true;
 
+/** AI playlist builder — keep code, hide from nav/UX until relaunch. */
+export const SHOW_OG_AI_PLAYLIST = false;
+
 /** Hide roadmap catalog/pricing cards. Routes still 308 to OG Trackers. */
 export const SHOW_ROADMAPS = false;
 

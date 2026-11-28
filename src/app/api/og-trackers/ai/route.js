@@ -2,8 +2,17 @@ import { NextResponse } from 'next/server';
 import { requireSessionEmail } from '@/features/credits/lib/requireSession';
 import { createAiJob, listAiHome } from '@/features/og-trackers/lib/ai/aiPlaylistService';
 import { checkApiRateLimit, rateLimitResponse } from '@/lib/apiRateLimit';
+import { SHOW_OG_AI_PLAYLIST } from '@/lib/siteNav';
+
+function aiDisabled() {
+  return NextResponse.json(
+    { success: false, error: 'AI playlist builder is temporarily unavailable' },
+    { status: 404 }
+  );
+}
 
 export async function GET() {
+  if (!SHOW_OG_AI_PLAYLIST) return aiDisabled();
   try {
     const session = await requireSessionEmail();
     if (session.error) {
@@ -21,6 +30,7 @@ export async function GET() {
 }
 
 export async function POST(request) {
+  if (!SHOW_OG_AI_PLAYLIST) return aiDisabled();
   try {
     const session = await requireSessionEmail();
     if (session.error) {

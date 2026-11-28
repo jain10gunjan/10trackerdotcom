@@ -483,8 +483,8 @@ function StudentHomeDashboardInner() {
                   {SHOW_OG_TRACKERS ? (
                     <StudentHomeSection
                       eyebrow="OG Trackers"
-                      title="Exam track and User track"
-                      description="Shared chapter paths for everyone, plus private playlist trackers when you build from a playlist."
+                      title="Exam → subject → playlist"
+                      description="Choose a YouTuber playlist per subject and track watch progress in your account."
                       href="/og-trackers"
                       linkLabel="Open OG Trackers"
                     >

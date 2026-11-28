@@ -70,7 +70,9 @@ export default function ChapterPracticeApp({ initialData = null }) {
       <div className="max-w-6xl mx-auto px-4 sm:px-6">
         <ExamSubpageHeader
           title={`${p.chapterTitle} — Practice`}
-          description={`${p.subjectTitle} · ${p.activeDifficulty} · ${p.stats.total} questions`}
+          description={`${p.subjectTitle} · ${p.activeDifficulty} · ${p.stats.total} questions${
+            p.topicFilter ? ` · ${p.topicFilter}` : ''
+          }`}
           backHref={p.subjectHref}
           backLabel="Back to subject"
         >
