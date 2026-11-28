@@ -1,0 +1,19 @@
+# Keep Railway/Railpack build context small (less I/O + less peak RAM pressure)
+.git
+.cursor
+.next
+node_modules
+npm-debug.log*
+yarn-error.log*
+logs
+docs
+supabase
+**/*.md
+.env*
+!.env.example
+service_account.json
+extensions/youtube-progress/node_modules
+coverage
+tmp
+_tmp*
+*.log
