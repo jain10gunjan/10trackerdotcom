@@ -127,8 +127,7 @@ export async function fetchMhtCetBank() {
   try {
     const examRows = await fetchAllPages((from, to) =>
       supabase
-        .from('examtracker').or('verification_status.is.null,verification_status.not.in.(unpublished_draft,publish_rejected)')
-        .select(EXAM_SELECT)
+        .from('examtracker').select(EXAM_SELECT).or('verification_status.is.null,verification_status.not.in.(unpublished_draft,publish_rejected)')
         .in('category', variants)
         .range(from, to)
     );

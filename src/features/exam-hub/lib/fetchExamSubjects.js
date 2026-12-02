@@ -4,6 +4,9 @@ import { categorySlugToDbKey } from '@/features/exam-hub/lib/categoryKey';
 import { getCategoryVariants } from '@/features/mock-test/lib/mockTestUtils';
 
 const SYLLABUS_SOFT_TIMEOUT_MS = 8_000;
+// Paged fallback reads every row for a category (JEE-MAIN ≈ 15k rows = 15 pages),
+// so it needs a longer budget than the single-shot RPC.
+const FALLBACK_SOFT_TIMEOUT_MS = 30_000;
 
 function getSupabase() {
   try {
@@ -115,28 +118,37 @@ async function loadSyllabusViaRpc(dbCategory) {
 }
 
 /**
- * Fallback: one capped page only — never unbounded scan (statement timeouts on large banks).
- * Prefer installing the RPC for production hubs.
+ * Fallback when the RPC is missing: page through ALL published rows for the
+ * category (1000/page) and aggregate subject/topic counts in memory.
+ * A single capped page silently drops most of large banks (JEE-MAIN ≈ 15k).
+ * Prefer installing the RPC (add_examtracker_subject_syllabus_rpc.sql) for speed.
  */
-async function loadSyllabusViaCappedPage(dbCategory) {
+async function loadSyllabusViaPagedRows(dbCategory) {
   const supabase = getSupabase();
   const variants = getCategoryVariants(dbCategory) || [dbCategory];
-  const pageSize = 1500;
+  const pageSize = 1000;
 
   for (const variant of variants) {
-    const { data, error } = await supabase
-      .from('examtracker').or('verification_status.is.null,verification_status.not.in.(unpublished_draft,publish_rejected)')
-      .select('subject, topic, category, chapter')
-      .eq('category', variant)
-      .range(0, pageSize - 1);
+    const allRows = [];
+    let from = 0;
+    for (;;) {
+      const { data, error } = await supabase
+        .from('examtracker').select('subject, topic, category, chapter').or('verification_status.is.null,verification_status.not.in.(unpublished_draft,publish_rejected)')
+        .eq('category', variant)
+        .range(from, from + pageSize - 1);
 
-    if (error) {
-      if (isStatementTimeout(error)) return [];
-      throw error;
+      if (error) {
+        if (isStatementTimeout(error)) return [];
+        throw error;
+      }
+      if (!data?.length) break;
+      allRows.push(...data);
+      if (data.length < pageSize) break;
+      from += pageSize;
     }
-    if (!data?.length) continue;
+    if (!allRows.length) continue;
 
-    const subjectsWithTopics = data.reduce((acc, row) => {
+    const subjectsWithTopics = allRows.reduce((acc, row) => {
       if (!row.subject || !row.topic) return acc;
       if (!acc[row.subject]) {
         acc[row.subject] = { subject: row.subject, subtopics: [] };
@@ -172,7 +184,7 @@ const getCachedExamSubjects = unstable_cache(
       console.warn(
         '[exam-hub] examtracker_subject_syllabus RPC missing — using capped page. Run supabase/migrations/add_examtracker_subject_syllabus_rpc.sql'
       );
-      return await withSoftTimeout(loadSyllabusViaCappedPage(dbCategory));
+      return await withSoftTimeout(loadSyllabusViaPagedRows(dbCategory), FALLBACK_SOFT_TIMEOUT_MS);
     } catch (err) {
       if (isStatementTimeout(err) || isMissingRpc(err)) {
         console.warn('fetchExamSubjects soft-fail', dbCategory, err?.message || err);

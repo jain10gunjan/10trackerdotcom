@@ -30,7 +30,9 @@ export function getCategoryVariants(examcategory) {
   const hyphen = upper.replace(/_/g, '-');
   const underscore = upper.replace(/-/g, '_');
   const spaced = hyphen.replace(/-/g, ' ');
-  return [...new Set([upper, hyphen, underscore, spaced, raw])].filter(Boolean);
+  // DB stores NEET as 'NEET-(UG)' while URL/variant form is 'NEET-UG'.
+  const paren = hyphen === 'NEET-UG' ? 'NEET-(UG)' : null;
+  return [...new Set([upper, hyphen, underscore, spaced, paren, raw])].filter(Boolean);
 }
 
 const MOCK_TEST_LIST_COLUMNS =

@@ -81,8 +81,7 @@ async function fetchFilter(categories, subjectLike) {
   const page = 1000;
   while (true) {
     const { data, error } = await supabase
-      .from('examtracker').or('verification_status.is.null,verification_status.not.in.(unpublished_draft,publish_rejected)')
-      .select(BANK_SELECT)
+      .from('examtracker').select(BANK_SELECT).or('verification_status.is.null,verification_status.not.in.(unpublished_draft,publish_rejected)')
       .in('category', variants)
       .ilike('subject', subjectLike)
       .range(from, from + page - 1);

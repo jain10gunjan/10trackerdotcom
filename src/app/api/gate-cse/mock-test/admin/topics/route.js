@@ -15,8 +15,7 @@ export async function GET() {
     const supabase = getSupabaseAdmin();
 
     const { data: subjects, error: subjectsError } = await supabase
-      .from('examtracker').or('verification_status.is.null,verification_status.not.in.(unpublished_draft,publish_rejected)')
-      .select('subject')
+      .from('examtracker').select('subject').or('verification_status.is.null,verification_status.not.in.(unpublished_draft,publish_rejected)')
       .eq('category', 'GATE-CSE')
       .not('subject', 'is', null);
 
@@ -26,8 +25,7 @@ export async function GET() {
     }
 
     const { data: topics, error: topicsError } = await supabase
-      .from('examtracker').or('verification_status.is.null,verification_status.not.in.(unpublished_draft,publish_rejected)')
-      .select('topic')
+      .from('examtracker').select('topic').or('verification_status.is.null,verification_status.not.in.(unpublished_draft,publish_rejected)')
       .eq('category', 'GATE-CSE')
       .not('topic', 'is', null);
 

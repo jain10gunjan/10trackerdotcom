@@ -16,8 +16,7 @@ const getCachedYears = unstable_cache(
   async (category, pagetopic, difficulty) => {
     try {
       const { data, error } = await supabase
-        .from('examtracker').or('verification_status.is.null,verification_status.not.in.(unpublished_draft,publish_rejected)')
-        .select('year')
+        .from('examtracker').select('year').or('verification_status.is.null,verification_status.not.in.(unpublished_draft,publish_rejected)')
         .eq('topic', pagetopic)
         .eq('category', category.toUpperCase())
         .eq('difficulty', difficulty)

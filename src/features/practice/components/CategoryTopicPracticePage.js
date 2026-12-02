@@ -222,8 +222,7 @@ const Pagetracker = memo(() => {
     try {
       // Fetch all difficulties in one query, count in database
       const { data, error } = await supabase
-        .from("examtracker").or('verification_status.is.null,verification_status.not.in.(unpublished_draft,publish_rejected)')
-        .select("difficulty")
+        .from("examtracker").select("difficulty").or('verification_status.is.null,verification_status.not.in.(unpublished_draft,publish_rejected)')
         .eq("topic", pagetopic)
         .eq("category", category.toUpperCase());
 
@@ -260,8 +259,7 @@ const Pagetracker = memo(() => {
 
     try {
       const { data, error } = await supabase
-        .from("examtracker").or('verification_status.is.null,verification_status.not.in.(unpublished_draft,publish_rejected)')
-        .select("_id")
+        .from("examtracker").select("_id").or('verification_status.is.null,verification_status.not.in.(unpublished_draft,publish_rejected)')
         .eq("topic", pagetopic)
         .eq("category", category.toUpperCase())
         .eq("difficulty", difficulty);
@@ -292,8 +290,7 @@ const Pagetracker = memo(() => {
     setIsLoadingQuestions(true);
     try {
       const { data, error } = await supabase
-        .from("examtracker").or('verification_status.is.null,verification_status.not.in.(unpublished_draft,publish_rejected)')
-        .select("_id, question, options_A, options_B, options_C, options_D, correct_option, solution, solutiontext, difficulty, year, subject, order_index, directionHTML, topic")
+        .from("examtracker").select("_id, question, options_A, options_B, options_C, options_D, correct_option, solution, solutiontext, difficulty, year, subject, order_index, directionHTML, topic").or('verification_status.is.null,verification_status.not.in.(unpublished_draft,publish_rejected)')
         .eq("topic", pagetopic)
         .eq("category", category.toUpperCase())
         .eq("difficulty", difficulty)

@@ -65,10 +65,9 @@ export async function POST(request) {
 
       const supabase = getSupabaseAdmin();
       const { data: rows, error } = await supabase
-        .from('examtracker').or('verification_status.is.null,verification_status.not.in.(unpublished_draft,publish_rejected)')
-        .select(
+        .from('examtracker').select(
           '_id, subject, chapter, chapter_slug, topic, difficulty, options_A, options_B, options_C, options_D'
-        )
+        ).or('verification_status.is.null,verification_status.not.in.(unpublished_draft,publish_rejected)')
         .in('_id', questionIds);
 
       if (error) {

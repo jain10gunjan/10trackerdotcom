@@ -57,8 +57,7 @@ export async function POST(request) {
       }
       const supabase = getSupabaseAdmin();
       const { data: rows, error } = await supabase
-        .from('examtracker').or('verification_status.is.null,verification_status.not.in.(unpublished_draft,publish_rejected)')
-        .select('_id, subject, chapter, topic, difficulty, options_A, options_B, options_C, options_D')
+        .from('examtracker').select('_id, subject, chapter, topic, difficulty, options_A, options_B, options_C, options_D').or('verification_status.is.null,verification_status.not.in.(unpublished_draft,publish_rejected)')
         .in('_id', questionIds.map(String));
       if (error) {
         return NextResponse.json({ success: false, error: error.message }, { status: 500 });

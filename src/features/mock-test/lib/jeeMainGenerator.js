@@ -63,8 +63,7 @@ async function fetchSubjectBank(subject) {
 
   while (true) {
     let query = supabase
-      .from('examtracker').or('verification_status.is.null,verification_status.not.in.(unpublished_draft,publish_rejected)')
-      .select(BANK_SELECT)
+      .from('examtracker').select(BANK_SELECT).or('verification_status.is.null,verification_status.not.in.(unpublished_draft,publish_rejected)')
       .in('category', variants)
       .ilike('subject', subject)
       .range(from, from + page - 1);
@@ -74,8 +73,7 @@ async function fetchSubjectBank(subject) {
       // fallback single category
       if (!all.length) {
         const retry = await supabase
-          .from('examtracker').or('verification_status.is.null,verification_status.not.in.(unpublished_draft,publish_rejected)')
-          .select(BANK_SELECT)
+          .from('examtracker').select(BANK_SELECT).or('verification_status.is.null,verification_status.not.in.(unpublished_draft,publish_rejected)')
           .eq('category', 'JEE-MAIN')
           .ilike('subject', subject)
           .range(from, from + page - 1);

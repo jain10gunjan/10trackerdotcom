@@ -28,15 +28,13 @@ export async function GET(request) {
     const [countsResult, subjectsResult] = await Promise.all([
       // Get question counts by difficulty
       supabase
-        .from('examtracker').or('verification_status.is.null,verification_status.not.in.(unpublished_draft,publish_rejected)')
-        .select('difficulty', { count: 'exact', head: true })
+        .from('examtracker').select('difficulty', { count: 'exact', head: true }).or('verification_status.is.null,verification_status.not.in.(unpublished_draft,publish_rejected)')
         .eq('topic', pagetopic)
         .eq('category', category.toUpperCase()),
       
       // Get unique subjects
       supabase
-        .from('examtracker').or('verification_status.is.null,verification_status.not.in.(unpublished_draft,publish_rejected)')
-        .select('subject')
+        .from('examtracker').select('subject').or('verification_status.is.null,verification_status.not.in.(unpublished_draft,publish_rejected)')
         .eq('topic', pagetopic)
         .eq('category', category.toUpperCase())
         .not('subject', 'is', null)

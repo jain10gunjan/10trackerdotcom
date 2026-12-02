@@ -34,8 +34,7 @@ export async function listGateEeChapters({ subject = null } = {}) {
   const page = 1000;
   while (true) {
     let q = supabase
-      .from('examtracker').or('verification_status.is.null,verification_status.not.in.(unpublished_draft,publish_rejected)')
-      .select('subject, chapter')
+      .from('examtracker').select('subject, chapter').or('verification_status.is.null,verification_status.not.in.(unpublished_draft,publish_rejected)')
       .in('category', variants)
       .not('chapter', 'is', null)
       .range(from, from + page - 1);
@@ -47,8 +46,7 @@ export async function listGateEeChapters({ subject = null } = {}) {
     let { data, error } = await q;
     if (error && from === 0) {
       let retryQ = supabase
-        .from('examtracker').or('verification_status.is.null,verification_status.not.in.(unpublished_draft,publish_rejected)')
-        .select('subject, chapter')
+        .from('examtracker').select('subject, chapter').or('verification_status.is.null,verification_status.not.in.(unpublished_draft,publish_rejected)')
         .eq('category', 'GATE-EE')
         .not('chapter', 'is', null)
         .range(from, from + page - 1);
@@ -105,8 +103,7 @@ export async function pickRandomGateEeChapterQuestions({
   const fetchLimit = Math.min(Math.max(n * 10, 200), 2000);
 
   let { data, error } = await supabase
-    .from('examtracker').or('verification_status.is.null,verification_status.not.in.(unpublished_draft,publish_rejected)')
-    .select('_id, subject, chapter, topic, difficulty')
+    .from('examtracker').select('_id, subject, chapter, topic, difficulty').or('verification_status.is.null,verification_status.not.in.(unpublished_draft,publish_rejected)')
     .in('category', variants)
     .ilike('subject', subject)
     .eq('chapter', chapter)
@@ -114,8 +111,7 @@ export async function pickRandomGateEeChapterQuestions({
 
   if (error || !data?.length) {
     const retry = await supabase
-      .from('examtracker').or('verification_status.is.null,verification_status.not.in.(unpublished_draft,publish_rejected)')
-      .select('_id, subject, chapter, topic, difficulty')
+      .from('examtracker').select('_id, subject, chapter, topic, difficulty').or('verification_status.is.null,verification_status.not.in.(unpublished_draft,publish_rejected)')
       .eq('category', 'GATE-EE')
       .ilike('subject', subject)
       .eq('chapter', chapter)

@@ -1,9 +1,15 @@
+/** Legacy DB category spellings that differ how the URL slug is written. */
+const CATEGORY_ALIASES = {
+  'NEET-UG': 'NEET-(UG)',
+};
+
 /** URL slug → DB category key (e.g. gate-cse → GATE-CSE) */
 export function categorySlugToDbKey(slug) {
-  return String(slug || '')
+  const key = String(slug || '')
     .trim()
     .toUpperCase()
     .replace(/_/g, '-');
+  return CATEGORY_ALIASES[key] || key;
 }
 
 export function normalizeCategorySlug(slug) {

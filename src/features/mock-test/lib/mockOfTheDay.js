@@ -265,8 +265,7 @@ async function fetchBankQuestions({ examSlug, totalQuestions, difficulty }) {
   const fetchLimit = Math.min(limit * 8, 800);
 
   let query = supabase
-    .from('examtracker').or('verification_status.is.null,verification_status.not.in.(unpublished_draft,publish_rejected)')
-    .select('_id, subject, topic, difficulty, category')
+    .from('examtracker').select('_id, subject, topic, difficulty, category').or('verification_status.is.null,verification_status.not.in.(unpublished_draft,publish_rejected)')
     .in('category', variants)
     .limit(fetchLimit);
 
@@ -279,8 +278,7 @@ async function fetchBankQuestions({ examSlug, totalQuestions, difficulty }) {
   if (error || !data?.length) {
     for (const variant of variants) {
       let q = supabase
-        .from('examtracker').or('verification_status.is.null,verification_status.not.in.(unpublished_draft,publish_rejected)')
-        .select('_id, subject, topic, difficulty, category')
+        .from('examtracker').select('_id, subject, topic, difficulty, category').or('verification_status.is.null,verification_status.not.in.(unpublished_draft,publish_rejected)')
         .eq('category', variant)
         .limit(fetchLimit);
       if (diff && diff !== 'mixed' && diff !== 'all') {
