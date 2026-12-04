@@ -309,6 +309,9 @@ function StudentHomeDashboardInner() {
                 topicMockCount={topicMockCount}
                 hasContinue={hasContinue}
                 streakDays={streak.currentStreak ?? 0}
+                questionsDone={dashboard?.summary?.practiceQuestions ?? 0}
+                mocksDone={dashboard?.summary?.mockTestsCompleted ?? 0}
+                motdTitle={motdReady ? mockOfTheDay?.mock?.name || mockOfTheDay?.title || '' : ''}
                 topSlot={
                   limitedMode || showAlerts ? (
                     <>
@@ -362,9 +365,9 @@ function StudentHomeDashboardInner() {
                   />
 
                   <StudentHomeSection
-                    eyebrow="Simulate"
-                    title="Timed mock tests"
-                    description="Mock of the day, full mocks, and topic mocks for this exam."
+                    eyebrow="Mocks"
+                    title="Timed mocks"
+                    description="One daily mock, plus full-length and topic papers for this exam."
                     href={mockHref}
                     linkLabel="View all mocks"
                   >
@@ -429,11 +432,11 @@ function StudentHomeDashboardInner() {
 
                   <StudentHomeSection
                     eyebrow="Practice"
-                    title="Topics you've practiced"
+                    title="Your topics"
                     description={
                       examName
-                        ? `Topics you've answered for ${examName}.`
-                        : "Topics you've answered."
+                        ? `How far you've gone in each ${examName} topic, with accuracy on the bar.`
+                        : 'How far you have gone in each topic, with accuracy on the bar.'
                     }
                     href={practiceHref}
                     linkLabel="View all topics"
@@ -449,9 +452,9 @@ function StudentHomeDashboardInner() {
                   </StudentHomeSection>
 
                   <StudentHomeSection
-                    eyebrow="Account"
-                    title="Credits and exam date"
-                    description="Your plan, credits left, and the countdown for this exam."
+                    eyebrow="Plan"
+                    title="Premium and exam date"
+                    description="Your access, credits left, and how many days remain until the exam."
                   >
                     <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
                       <PlanStatusCard

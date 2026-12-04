@@ -1,9 +1,11 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import { motion } from 'framer-motion';
 import HomeBone from '@/features/dashboard/components/studentHome/HomeBone';
 import {
   STUDENT_BRAND,
+  useReveal,
   useStudentMotion,
 } from '@/features/dashboard/lib/studentHomeBrand';
 
@@ -56,7 +58,7 @@ function Stat({ label, value, accent = false, animate }) {
   );
 }
 
-/** Personal study snapshot — always visible (no opacity-0 reveal traps). */
+/** Personal study snapshot — same count-up and glow as the guest pulse. */
 export default function StudentHomePulse({
   streak = 0,
   questions = 0,
@@ -64,7 +66,9 @@ export default function StudentHomePulse({
   topics = 0,
   loading = false,
 }) {
+  const ref = useRef(null);
   const { animate } = useStudentMotion();
+  const show = useReveal(ref, { animate, amount: 0.25 });
 
   if (loading) {
     return (
@@ -87,7 +91,7 @@ export default function StudentHomePulse({
   ];
 
   return (
-    <section aria-label="Your study snapshot" className="relative -mt-1 sm:-mt-2">
+    <section ref={ref} aria-label="Your study snapshot" className="relative -mt-1 sm:-mt-2">
       <div className="relative overflow-hidden rounded-2xl border border-neutral-200/90 bg-white shadow-[0_20px_50px_-28px_rgba(63,94,185,0.35)]">
         <div
           className="pointer-events-none absolute inset-x-0 bottom-0 h-1/2 opacity-80"
@@ -96,6 +100,15 @@ export default function StudentHomePulse({
           }}
           aria-hidden
         />
+        {animate && show ? (
+          <motion.div
+            className="pointer-events-none absolute -bottom-8 left-1/2 h-16 w-2/3 -translate-x-1/2 rounded-full blur-2xl"
+            style={{ backgroundColor: `${STUDENT_BRAND.blue}33` }}
+            animate={{ opacity: [0.35, 0.55, 0.35], scaleX: [0.92, 1.05, 0.92] }}
+            transition={{ duration: 5.5, repeat: Infinity, ease: 'easeInOut' }}
+            aria-hidden
+          />
+        ) : null}
         <dl className="relative grid grid-cols-2 divide-y divide-neutral-100 lg:grid-cols-4 lg:divide-x lg:divide-y-0">
           {cells.map((cell) => (
             <Stat
@@ -103,7 +116,7 @@ export default function StudentHomePulse({
               label={cell.label}
               value={cell.value}
               accent={cell.accent}
-              animate={animate}
+              animate={animate && show}
             />
           ))}
         </dl>

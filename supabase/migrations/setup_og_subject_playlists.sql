@@ -188,33 +188,7 @@ ON CONFLICT (slug) DO UPDATE SET
   is_active = EXCLUDED.is_active,
   updated_at = NOW();
 
-INSERT INTO public.og_exams (slug, title, description, icon, sort_order, is_featured, is_active)
-VALUES
-  (
-    'dsa',
-    'DSA',
-    'Data Structures & Algorithms playlist trackers.',
-    'Code2',
-    20,
-    false,
-    true
-  ),
-  (
-    'placement',
-    'Placement',
-    'Interview-ready playlist trackers.',
-    'Briefcase',
-    30,
-    false,
-    true
-  )
-ON CONFLICT (slug) DO UPDATE SET
-  title = EXCLUDED.title,
-  description = EXCLUDED.description,
-  icon = EXCLUDED.icon,
-  sort_order = EXCLUDED.sort_order,
-  is_active = EXCLUDED.is_active,
-  updated_at = NOW();
+-- DSA and Placement are not seeded. Add those exam tracks when the subjects are ready.
 
 WITH exam AS (
   SELECT id FROM public.og_exams WHERE slug = 'gate-cse' LIMIT 1

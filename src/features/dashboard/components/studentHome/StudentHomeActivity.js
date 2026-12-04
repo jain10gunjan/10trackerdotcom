@@ -61,6 +61,7 @@ export default function StudentHomeActivity({
   const hasHeatmap = Boolean(heatmap?.cells?.some((c) => (c.count || 0) > 0));
   const practiced = summary?.practiceQuestions ?? 0;
   const streakDays = streak?.currentStreak ?? 0;
+  const mocksDone = summary?.mockTestsCompleted ?? 0;
   const examLabel = examName || 'this exam';
 
   const hasRecent =
@@ -87,7 +88,7 @@ export default function StudentHomeActivity({
       href={practiceHref || dailyHref}
       linkLabel={practiceHref ? 'Practice' : dailyHref ? 'Daily set' : undefined}
     >
-      <div className={`${homeCard} overflow-hidden`}>
+      <div className={`${homeCard} overflow-hidden shadow-[0_18px_40px_-28px_rgba(15,23,42,0.35)]`}>
         {hasHeatmap ? (
           <div className="min-w-0 overflow-x-auto border-b border-black/[0.06] p-4 sm:p-5">
             <ActivityHeatmap
@@ -97,6 +98,21 @@ export default function StudentHomeActivity({
             />
           </div>
         ) : null}
+
+        <div className="grid grid-cols-3 divide-x divide-black/[0.06] border-b border-black/[0.06]">
+          {[
+            { label: 'Questions', value: practiced.toLocaleString() },
+            { label: 'Mocks', value: mocksDone.toLocaleString() },
+            { label: 'Streak', value: streakDays > 0 ? `${streakDays}d` : '—' },
+          ].map((stat) => (
+            <div key={stat.label} className="px-3 py-3 text-center sm:px-4 sm:py-4">
+              <p className="text-lg font-semibold tabular-nums text-neutral-950 sm:text-xl">
+                {stat.value}
+              </p>
+              <p className="mt-0.5 text-[11px] font-medium text-neutral-500">{stat.label}</p>
+            </div>
+          ))}
+        </div>
 
         {hasRecent ? (
           <DashboardRecentActivity

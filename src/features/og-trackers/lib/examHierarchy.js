@@ -281,7 +281,7 @@ export async function listExamHub(email = null) {
     });
   });
 
-  // Always surface GATE CSE / DSA / Placement even if only one row exists in og_exams.
+  // Keep GATE CSE visible if its row is missing. Other exams come only from og_exams.
   const bySlug = new Map(hubExams.map((e) => [e.slug, e]));
   for (const def of DEFAULT_OG_EXAMS) {
     if (bySlug.has(def.slug)) continue;
@@ -327,8 +327,8 @@ function matchDefaultExam(path) {
 }
 
 /**
- * When og_exams is missing, still show GATE CSE / DSA / Placement shells and
- * attach any non-demo catalog paths that match those exams.
+ * When og_exams is missing, still show the GATE CSE shell and
+ * attach any non-demo catalog paths that match it.
  */
 async function listExamHubFallback(email) {
   const catalog = await listPublicPaths(email);

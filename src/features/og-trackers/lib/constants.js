@@ -38,7 +38,7 @@ export const VIDEO_MILESTONES = [10, 25, 50, 75, 90, 100];
 export const OG_TRACKERS_SETUP_HINT =
   'Run setup_og_trackers.sql, platform/study settings SQL, then setup_og_exams_chapters.sql in Supabase SQL Editor; reload the API schema.';
 
-/** Always shown in Exam track (DB rows preferred; used when og_exams is missing). */
+/** Shown when the exam row is missing. DSA and Placement are added in the database when ready. */
 export const DEFAULT_OG_EXAMS = [
   {
     slug: 'gate-cse',
@@ -48,23 +48,5 @@ export const DEFAULT_OG_EXAMS = [
     sortOrder: 10,
     isFeatured: true,
     aliases: ['gate cse', 'gate-cse', 'gatecse'],
-  },
-  {
-    slug: 'dsa',
-    title: 'DSA',
-    description: 'Data Structures & Algorithms paths for interviews and fundamentals.',
-    icon: 'Code2',
-    sortOrder: 20,
-    isFeatured: false,
-    aliases: ['dsa', 'data structures', 'data structures & algorithms'],
-  },
-  {
-    slug: 'placement',
-    title: 'Placement',
-    description: 'Interview-ready study loops — aptitude, coding, and company patterns.',
-    icon: 'Briefcase',
-    sortOrder: 30,
-    isFeatured: false,
-    aliases: ['placement'],
   },
 ];

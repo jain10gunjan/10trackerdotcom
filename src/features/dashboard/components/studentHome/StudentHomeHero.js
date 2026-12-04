@@ -1,8 +1,17 @@
 'use client';
 
+import { motion } from 'framer-motion';
 import DashboardContinueCard from '@/features/dashboard/components/DashboardContinueCard';
 import HomeBone from '@/features/dashboard/components/studentHome/HomeBone';
-import { STUDENT_BRAND } from '@/features/dashboard/lib/studentHomeBrand';
+import StudentHomeShowcase, {
+  RotatingPersonalHook,
+  signedInHooks,
+} from '@/features/dashboard/components/studentHome/StudentHomeShowcase';
+import {
+  STUDENT_BRAND,
+  easeOut,
+  useStudentMotion,
+} from '@/features/dashboard/lib/studentHomeBrand';
 
 function greetingForHour() {
   const h = new Date().getHours();
@@ -76,8 +85,21 @@ export default function StudentHomeHero({
   topicMockCount = 0,
   hasContinue = false,
   streakDays = 0,
+  questionsDone = 0,
+  mocksDone = 0,
+  motdTitle = '',
   topSlot = null,
 }) {
+  const { animate } = useStudentMotion();
+  const hooks = signedInHooks({ examName, streakDays, hasContinue });
+  const enter = (delay = 0) =>
+    animate
+      ? {
+          initial: { opacity: 0, y: 16 },
+          animate: { opacity: 1, y: 0 },
+          transition: { duration: 0.5, delay, ease: easeOut },
+        }
+      : { initial: false, animate: { opacity: 1, y: 0 } };
   const studyLinks =
     !limitedMode && examSlug
       ? [
@@ -98,80 +120,65 @@ export default function StudentHomeHero({
       {loading ? (
         <HeroSkeleton />
       ) : (
-        <div className="relative overflow-hidden rounded-2xl border border-neutral-200/90 bg-white/95 shadow-[0_20px_50px_-28px_rgba(63,94,185,0.28)]">
-          <div
-            className="pointer-events-none absolute inset-0"
-            style={{
-              background:
-                'linear-gradient(135deg, rgba(63,94,185,0.10), transparent 45%, rgba(75,107,199,0.05))',
-            }}
-            aria-hidden
-          />
-          <div
-            className="pointer-events-none absolute -right-12 -top-16 h-40 w-40 rounded-full blur-3xl"
-            style={{ backgroundColor: `${STUDENT_BRAND.blue}28` }}
-            aria-hidden
-          />
+        <div className="grid grid-cols-1 items-center gap-7 md:grid-cols-12 md:gap-8">
+          <div className="flex flex-col items-center text-center md:col-span-5 md:items-start md:text-left">
+            <motion.span
+              {...enter(0)}
+              className="inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-[11px] font-semibold"
+              style={{
+                borderColor: `${STUDENT_BRAND.blue}33`,
+                backgroundColor: STUDENT_BRAND.soft,
+                color: '#1e2f6b',
+              }}
+              suppressHydrationWarning
+            >
+              {greetingForHour()}, {firstName}
+              {!limitedMode && streakDays > 0 ? ` · ${streakDays}-day streak` : ''}
+            </motion.span>
 
-          <div className="relative space-y-5 p-5 sm:space-y-6 sm:p-6 lg:p-7">
-            <div>
-              <span
-                className="inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-[11px] font-semibold"
-                style={{
-                  borderColor: `${STUDENT_BRAND.blue}33`,
-                  backgroundColor: STUDENT_BRAND.soft,
-                  color: '#1e2f6b',
-                }}
-                suppressHydrationWarning
-              >
-                {greetingForHour()}, {firstName}
-                {!limitedMode && streakDays > 0 ? ` · ${streakDays}-day streak` : ''}
-              </span>
+            {!limitedMode ? (
+              <motion.div {...enter(0.06)} className="mt-4">
+                <p
+                  className="text-[11px] font-semibold uppercase tracking-[0.16em]"
+                  style={{ color: STUDENT_BRAND.blue }}
+                >
+                  Studying
+                </p>
+                <h1 className="mt-2 text-2xl font-bold leading-tight tracking-tight text-neutral-950 sm:text-3xl">
+                  <span className="block">{examName || 'Choose an exam'}</span>
+                  <span className="mt-1 block text-lg font-semibold sm:text-2xl">
+                    <RotatingPersonalHook hooks={hooks} animate={animate} />
+                  </span>
+                  {switchingExam ? (
+                    <span className="mt-1 block text-sm font-medium text-neutral-500">Switching…</span>
+                  ) : null}
+                </h1>
+              </motion.div>
+            ) : (
+              <motion.div {...enter(0.06)} className="mt-4">
+                <h1 className="text-2xl font-bold tracking-tight text-neutral-950 sm:text-3xl">
+                  Finish your profile
+                </h1>
+                <p className="mt-2 max-w-xl text-sm text-neutral-600">
+                  Add your exam focus so practice and mocks match what you are studying.
+                </p>
+              </motion.div>
+            )}
 
-              {!limitedMode ? (
-                <div className="mt-3">
-                  <p
-                    className="text-[11px] font-semibold uppercase tracking-[0.16em]"
-                    style={{ color: STUDENT_BRAND.blue }}
-                  >
-                    Studying
-                  </p>
-                  <h1 className="mt-1 text-2xl font-bold tracking-tight text-neutral-950 sm:text-3xl">
-                    {examName || 'Choose an exam'}
-                    {switchingExam ? (
-                      <span className="ml-2 text-sm font-medium text-neutral-500">Switching…</span>
-                    ) : null}
-                  </h1>
-                  <p className="mt-2 max-w-xl text-sm leading-relaxed text-neutral-600 sm:text-[15px]">
-                    {hasContinue
-                      ? 'Pick up where you left off — practice, daily set, or a timed mock.'
-                      : 'Start a topic or open a mock. Progress stays on this home.'}
-                  </p>
-                </div>
-              ) : (
-                <div className="mt-3">
-                  <h1 className="text-2xl font-bold tracking-tight text-neutral-950 sm:text-3xl">
-                    Finish your profile
-                  </h1>
-                  <p className="mt-2 max-w-xl text-sm text-neutral-600">
-                    Add your exam focus so we can personalize practice and mocks.
-                  </p>
-                </div>
-              )}
+            {showExamSwitcher ? (
+              <motion.div {...enter(0.1)} className="mt-4">
+                <ExamSwitcher
+                  exams={examsPreparing}
+                  activeSlug={examSlug}
+                  onChange={onExamChange}
+                  disabled={switchingExam}
+                />
+              </motion.div>
+            ) : null}
 
-              {showExamSwitcher ? (
-                <div className="mt-4">
-                  <ExamSwitcher
-                    exams={examsPreparing}
-                    activeSlug={examSlug}
-                    onChange={onExamChange}
-                    disabled={switchingExam}
-                  />
-                </div>
-              ) : null}
-            </div>
-
-            <div
+            <motion.div
+              {...enter(0.14)}
+              className="mt-5 w-full"
               aria-busy={switchingExam || undefined}
               aria-label={hasContinue ? 'Continue your session' : 'Start a session'}
             >
@@ -183,8 +190,23 @@ export default function StudentHomeHero({
                 links={studyLinks}
                 emphasis={limitedMode ? 'quiet' : 'primary'}
               />
-            </div>
+            </motion.div>
           </div>
+
+          {!limitedMode ? (
+            <motion.div className="mx-auto w-full max-w-xl md:col-span-7 md:max-w-none" {...enter(0.12)}>
+              <StudentHomeShowcase
+                examName={examName}
+                streakDays={streakDays}
+                questionsDone={questionsDone}
+                mocksDone={mocksDone}
+                continueOptions={continueOptions}
+                practiceHref={practiceHref}
+                mockHref={mockHref}
+                motdTitle={motdTitle}
+              />
+            </motion.div>
+          ) : null}
         </div>
       )}
     </header>

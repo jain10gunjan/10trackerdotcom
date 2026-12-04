@@ -44,8 +44,15 @@ export function PlanStatusCard({ unlimited, subscription, credits, walletReady }
     const planName = subscription?.planName || 'Unlimited';
 
     return (
-      <div className={`${homeCard} flex h-full flex-col p-4 sm:p-5`}>
-        <p className={homeEyebrow}>Credits</p>
+      <div className={`${homeFeaturedCard} flex h-full flex-col p-4 sm:p-5`}>
+        <div
+          className="absolute inset-x-0 top-0 h-1"
+          style={{
+            background: `linear-gradient(90deg, ${STUDENT_BRAND.blue}, ${STUDENT_BRAND.blueBright})`,
+          }}
+          aria-hidden
+        />
+        <p className={homeEyebrow}>Plan</p>
         <div className="mt-3 flex items-center gap-3">
           <span
             className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl text-white"
@@ -55,7 +62,7 @@ export function PlanStatusCard({ unlimited, subscription, credits, walletReady }
           </span>
           <div className="min-w-0">
             <p className="truncate text-lg font-semibold text-[#0a0a0a]">Unlimited</p>
-            <p className="truncate text-sm text-neutral-600">{planName}</p>
+            <p className="truncate text-sm text-neutral-600">{planName} · premium access</p>
           </div>
         </div>
         <p className="mt-3 text-sm text-neutral-600">
@@ -86,11 +93,14 @@ export function PlanStatusCard({ unlimited, subscription, credits, walletReady }
           <p className="text-lg font-semibold tabular-nums text-[#0a0a0a]">
             {(credits ?? 0).toLocaleString()}
           </p>
-          <p className="text-sm text-neutral-600">credits left · Free</p>
+          <p className="text-sm text-neutral-600">credits left on the free plan</p>
         </div>
       </div>
+      <p className="mt-3 text-sm leading-relaxed text-neutral-600">
+        Premium removes the credit limit and keeps every mock open.
+      </p>
       <Link href="/pricing" className={`${homePrimaryBtn} mt-auto w-full pt-4 sm:w-auto`}>
-        Upgrade
+        See premium
       </Link>
     </div>
   );
@@ -267,9 +277,10 @@ export function MockCard({ mock }) {
   return (
     <Link
       href={mock.href}
-      className={`${homeCard} group flex h-full min-h-11 flex-col p-4 transition-all duration-200 hover:border-[#3F5EB9]/35 hover:bg-[#E8EDF8]/50 hover:shadow-md`}
+      className={`${homeCard} group flex h-full min-h-11 flex-col p-4 shadow-[0_16px_36px_-28px_rgba(15,23,42,0.4)] transition-all duration-200 hover:-translate-y-0.5 hover:border-[#3F5EB9]/30 hover:shadow-[0_22px_40px_-24px_rgba(63,94,185,0.35)]`}
     >
-      <p className="line-clamp-2 text-sm font-semibold leading-snug text-[#0a0a0a]">
+      <p className={homeEyebrow}>Mock</p>
+      <p className="mt-2 line-clamp-2 text-sm font-semibold leading-snug text-[#0a0a0a]">
         {mock.name}
       </p>
       {blurb ? (

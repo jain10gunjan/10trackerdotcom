@@ -1,7 +1,7 @@
 'use client';
 
 import Link from 'next/link';
-import { ArrowRight, BookOpen, Briefcase, Cpu, ListChecks, Route } from 'lucide-react';
+import { ArrowRight, Cpu, ListChecks, Route } from 'lucide-react';
 import { GUEST_BRAND } from '@/features/guest/components/guestMotion';
 import { homePrimaryBtn } from '@/features/dashboard/lib/studentHomeBrand';
 
@@ -13,22 +13,6 @@ const TRACKS = [
     description: 'Pick a creator playlist per subject and track watch progress.',
     icon: Cpu,
     href: '/og-trackers/exam/gate-cse',
-  },
-  {
-    slug: 'dsa',
-    title: 'DSA',
-    meta: 'Interview fundamentals',
-    description: 'Data structures and algorithms paths for interviews.',
-    icon: BookOpen,
-    href: '/og-trackers/exam/dsa',
-  },
-  {
-    slug: 'placement',
-    title: 'Placement',
-    meta: 'Coding + aptitude',
-    description: 'Interview-ready loops across aptitude and coding.',
-    icon: Briefcase,
-    href: '/og-trackers/exam/placement',
   },
 ];
 

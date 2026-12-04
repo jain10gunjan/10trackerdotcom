@@ -1,11 +1,17 @@
 'use client';
 
+import { useRef } from 'react';
 import Link from 'next/link';
+import { motion } from 'framer-motion';
 import { ArrowRight } from 'lucide-react';
+import {
+  useStudentMotion,
+  useReveal,
+  revealProps,
+} from '@/features/dashboard/lib/studentHomeBrand';
 
 /**
- * Same header language as the guest homepage: blue eyebrow, large title, outline link.
- * No opacity-0 entrance — titles must always paint.
+ * Same header language and scroll reveal as the guest homepage.
  */
 export default function StudentHomeSection({
   eyebrow,
@@ -16,9 +22,16 @@ export default function StudentHomeSection({
   children,
   className = '',
 }) {
+  const ref = useRef(null);
+  const { animate } = useStudentMotion();
+  const show = useReveal(ref, { animate, amount: 0.2 });
+
   return (
-    <section className={`scroll-mt-24 ${className}`}>
-      <div className="mb-6 flex flex-col gap-4 sm:mb-8 sm:flex-row sm:items-end sm:justify-between">
+    <section ref={ref} className={`scroll-mt-24 ${className}`}>
+      <motion.div
+        {...revealProps(show, animate)}
+        className="mb-6 flex flex-col gap-4 sm:mb-8 sm:flex-row sm:items-end sm:justify-between"
+      >
         <div className="min-w-0">
           {eyebrow ? (
             <p className="text-xs font-semibold uppercase tracking-[0.16em] text-[#3F5EB9]">
@@ -43,8 +56,8 @@ export default function StudentHomeSection({
             <ArrowRight className="h-4 w-4" />
           </Link>
         ) : null}
-      </div>
-      {children}
+      </motion.div>
+      <motion.div {...revealProps(show, animate, 0.06)}>{children}</motion.div>
     </section>
   );
 }

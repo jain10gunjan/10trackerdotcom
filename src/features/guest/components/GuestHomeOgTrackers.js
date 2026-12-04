@@ -17,13 +17,11 @@ import {
 const POINTS = [
   { icon: Play, text: 'Choose a YouTuber playlist per subject — watch progress is saved' },
   { icon: Code2, text: 'Switch creators anytime; your old playlist progress stays' },
-  { icon: Gift, text: 'GATE CSE, DSA, and Placement — free to browse' },
+  { icon: Gift, text: 'GATE CSE subjects are free to browse' },
 ];
 
 const SAMPLE_PATHS = [
   { title: 'GATE CSE', meta: 'Exam track · subjects' },
-  { title: 'DSA', meta: 'Interview fundamentals' },
-  { title: 'Placement', meta: 'Coding + aptitude loop' },
 ];
 
 function PathRow({ title, meta, index, animate }) {

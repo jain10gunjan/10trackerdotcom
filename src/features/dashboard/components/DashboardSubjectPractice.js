@@ -28,27 +28,21 @@ function TopicRow({ examArea, topic, isLast }) {
         className="flex min-h-11 items-center gap-3 px-4 py-3 transition-colors hover:bg-[#E8EDF8]/50 sm:px-5"
       >
         <div className="min-w-0 flex-1">
-          <p className="truncate text-sm font-medium text-[#0a0a0a]">
+          <p className="truncate text-sm font-semibold text-[#0a0a0a]">
             {formatTopicLabel(topic.topic)}
           </p>
-          <p className="mt-0.5 text-xs text-neutral-500 sm:hidden">
-            {completed.toLocaleString()} done
-            {completed > 0 ? ` · ${accuracy}%` : ''}
+          <p className="mt-0.5 text-xs text-neutral-500">
+            {completed.toLocaleString()} answered
+            {completed > 0 ? ` · ${accuracy}% correct` : ' · not started'}
           </p>
-          <div className="mt-2 h-1 overflow-hidden rounded-full bg-[#E8EDF8]">
+          <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-[#E8EDF8]">
             <div
               className="h-full rounded-full bg-[#3F5EB9]"
               style={{ width: completed > 0 ? width : '0%' }}
             />
           </div>
         </div>
-        <span className="hidden w-14 shrink-0 text-right text-sm tabular-nums text-neutral-600 sm:block">
-          {completed.toLocaleString()}
-        </span>
-        <span className="hidden w-14 shrink-0 text-right text-sm font-medium tabular-nums text-[#0a0a0a] sm:block">
-          {completed > 0 ? `${accuracy}%` : '—'}
-        </span>
-        <ChevronRight className="h-4 w-4 shrink-0 text-neutral-400" />
+        <ChevronRight className="h-4 w-4 shrink-0 text-neutral-300" />
       </Link>
     </li>
   );
@@ -143,14 +137,7 @@ export default function DashboardSubjectPractice({
         </div>
       )}
 
-      <div className="hidden grid-cols-[minmax(0,1fr)_3.5rem_3.5rem_1rem] gap-3 border-b border-black/[0.06] px-5 py-2 text-[11px] font-semibold uppercase tracking-[0.14em] text-neutral-500 sm:grid">
-        <span>Topic</span>
-        <span className="text-right">Done</span>
-        <span className="text-right">Accuracy</span>
-        <span />
-      </div>
-
-      <ul>
+      <ul className="py-1">
         {topics.map((topic, index) => (
           <TopicRow
             key={`${displayExam.area}-${topic.topic}`}

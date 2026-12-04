@@ -2,7 +2,7 @@
 
 import { useMemo, useState } from 'react';
 import Link from 'next/link';
-import { BookOpen, ClipboardList, Layers, ChevronRight } from 'lucide-react';
+import { BookOpen, ClipboardList, ChevronRight } from 'lucide-react';
 import { formatExamSlug } from '@/lib/platformExams';
 
 function timeAgo(iso) {
@@ -66,43 +66,38 @@ const TYPE_META = {
 function ActivityRow({ item }) {
   const meta = TYPE_META[item.type] || TYPE_META.practice;
   const Icon = meta.icon;
+  const when = item.at ? timeAgo(item.at) : 'Earlier';
 
   return (
-    <li className="border-b border-neutral-100 last:border-0">
+    <li>
       <Link
         href={item.href || '#'}
-        className="flex min-h-11 items-center gap-3 px-4 py-3 transition-colors hover:bg-[#E8EDF8]/50 group sm:px-5"
+        className="group flex min-h-[4.25rem] items-center gap-3 rounded-2xl px-3 py-2.5 transition-colors hover:bg-[#E8EDF8]/70 sm:px-4"
       >
-        <div
-          className={`w-9 h-9 rounded-lg border border-neutral-100 flex items-center justify-center shrink-0 ${meta.iconBg}`}
+        <span
+          className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl ${meta.iconBg}`}
         >
-          <Icon className="w-4 h-4" />
-        </div>
-
-        <div className="min-w-0 flex-1 grid grid-cols-1 sm:grid-cols-[minmax(0,1fr)_auto_auto] sm:items-center gap-1 sm:gap-4">
-          <div className="min-w-0">
-            <p className="text-sm font-medium text-neutral-900 truncate">{item.title}</p>
-            <p className="text-xs text-neutral-500 truncate mt-0.5">{item.subtitle}</p>
-          </div>
-
-          <span
-            className={`hidden sm:inline-flex items-center rounded-full border px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide ${meta.badge}`}
-          >
-            {meta.label}
-          </span>
-
-          <div className="flex items-center gap-3 sm:justify-end">
-            {item.score != null ? (
-              <span className="text-sm font-semibold tabular-nums text-neutral-800">
-                {item.score}%
-              </span>
-            ) : null}
-            <span className="text-xs text-neutral-400 tabular-nums whitespace-nowrap">
-              {timeAgo(item.at)}
+          <Icon className="h-4 w-4" />
+        </span>
+        <span className="min-w-0 flex-1">
+          <span className="flex items-center gap-2">
+            <span className="truncate text-sm font-semibold text-neutral-950">{item.title}</span>
+            <span className="hidden shrink-0 rounded-full bg-[#E8EDF8] px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-[#3F5EB9] sm:inline">
+              {meta.label}
             </span>
-            <ChevronRight className="hidden sm:block w-4 h-4 text-neutral-300 group-hover:text-neutral-500 shrink-0" />
-          </div>
-        </div>
+          </span>
+          <span className="mt-0.5 block truncate text-xs text-neutral-500">
+            {item.subtitle || meta.label}
+            <span className="text-neutral-300"> · </span>
+            {when}
+          </span>
+        </span>
+        {item.score != null ? (
+          <span className="shrink-0 text-sm font-semibold tabular-nums text-neutral-900">
+            {item.score}%
+          </span>
+        ) : null}
+        <ChevronRight className="h-4 w-4 shrink-0 text-neutral-300 transition-colors group-hover:text-[#3F5EB9]" />
       </Link>
     </li>
   );
@@ -110,11 +105,15 @@ function ActivityRow({ item }) {
 
 function ActivityList({ items, emptyMessage }) {
   if (!items?.length) {
-    return <p className="text-sm text-neutral-500 py-12 text-center px-5">{emptyMessage}</p>;
+    return (
+      <p className="px-4 py-10 text-center text-sm leading-relaxed text-neutral-500">
+        {emptyMessage}
+      </p>
+    );
   }
 
   return (
-    <ul>
+    <ul className="space-y-1 px-2 py-2 sm:px-3">
       {items.map((item, i) => (
         <ActivityRow key={`${item.type}-${item.href}-${item.at || 'na'}-${i}`} item={item} />
       ))}
@@ -149,23 +148,21 @@ export default function DashboardRecentActivity({
   }, [practiceItems, mockItems]);
 
   const tabs = [
-    { id: 'all', label: 'All', icon: Layers, count: allItems.length },
-    { id: 'practice', label: 'Practice', icon: BookOpen, count: practiceItems.length },
-    { id: 'mock', label: 'Mocks', icon: ClipboardList, count: mockItems.length },
+    { id: 'all', label: 'All', count: allItems.length },
+    { id: 'practice', label: 'Practice', count: practiceItems.length },
+    { id: 'mock', label: 'Mocks', count: mockItems.length },
   ];
 
   const [tab, setTab] = useState('all');
+  const [expanded, setExpanded] = useState(false);
 
-  const items = (
-    tab === 'practice' ? practiceItems : tab === 'mock' ? mockItems : allItems
-  ).slice(0, 15);
+  const source = tab === 'practice' ? practiceItems : tab === 'mock' ? mockItems : allItems;
+  const items = expanded ? source.slice(0, 12) : source.slice(0, 5);
 
   const emptyMessages = {
-    practice: primarySlug
-      ? 'No practice sessions yet. Pick a topic from your exam hub.'
-      : 'No practice sessions yet.',
-    mock: 'No mock tests yet. Take a mock to see attempts here.',
-    all: 'No activity yet. Practice or take a mock to get started.',
+    practice: 'Nothing in practice yet. Open a topic and your first session shows up here.',
+    mock: 'No mocks yet. A timed paper will land in this list after you finish it.',
+    all: 'Your sessions will show up here as soon as you practice or finish a mock.',
   };
 
   return (
@@ -173,7 +170,7 @@ export default function DashboardRecentActivity({
       <div
         role="tablist"
         aria-label="Activity type"
-        className="grid grid-cols-3 gap-1.5 border-b border-black/[0.06] px-3 py-3"
+        className="flex gap-1.5 border-b border-black/[0.06] px-3 py-3 sm:px-4"
       >
         {tabs.map((t) => {
           const active = tab === t.id;
@@ -183,20 +180,18 @@ export default function DashboardRecentActivity({
               type="button"
               role="tab"
               aria-selected={active}
-              onClick={() => setTab(t.id)}
-              className={`inline-flex min-h-11 items-center justify-center gap-1 rounded-xl px-2 text-sm font-semibold transition-colors ${
+              onClick={() => {
+                setTab(t.id);
+                setExpanded(false);
+              }}
+              className={`inline-flex min-h-10 items-center gap-1.5 rounded-full px-3 text-sm font-semibold transition-colors ${
                 active
-                  ? 'bg-[#3F5EB9] text-white'
-                  : 'text-neutral-600 hover:bg-[#E8EDF8] hover:text-[#0a0a0a]'
+                  ? 'bg-neutral-950 text-white'
+                  : 'text-neutral-600 hover:bg-[#E8EDF8]'
               }`}
             >
-              <t.icon className="w-3.5 h-3.5" />
               {t.label}
-              <span
-                className={`min-w-[1.1rem] rounded-md px-1 py-0.5 text-[10px] font-bold tabular-nums ${
-                  active ? 'bg-white/20 text-white' : 'bg-[#E8EDF8] text-[#3F5EB9]'
-                }`}
-              >
+              <span className={`tabular-nums text-[11px] ${active ? 'text-white/70' : 'text-neutral-400'}`}>
                 {t.count}
               </span>
             </button>
@@ -206,6 +201,17 @@ export default function DashboardRecentActivity({
 
       <div role="tabpanel" key={tab}>
         <ActivityList items={items} emptyMessage={emptyMessages[tab]} />
+        {source.length > 5 ? (
+          <div className="border-t border-black/[0.06] px-4 py-2">
+            <button
+              type="button"
+              onClick={() => setExpanded((open) => !open)}
+              className="min-h-11 text-sm font-semibold text-[#3F5EB9]"
+            >
+              {expanded ? 'Show less' : `Show ${Math.min(source.length, 12) - 5} more`}
+            </button>
+          </div>
+        ) : null}
       </div>
     </div>
   );
