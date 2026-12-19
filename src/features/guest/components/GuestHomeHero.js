@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
+import OfferLineText from '@/features/credits/components/OfferLineText';
 import Link from 'next/link';
 import {
   AnimatePresence,
@@ -324,7 +325,7 @@ function PathPanel({ scene, animate }) {
     <div className="flex flex-1 flex-col">
       <p className="text-sm font-semibold text-neutral-900">{scene.pathTitle}</p>
       <p className="mt-1 text-xs text-neutral-500">
-        Day {scene.day} of {scene.totalDays} · free to start
+        Day {scene.day} of {scene.totalDays} · then a plan
       </p>
       <div className="mt-5 flex items-end gap-1.5 h-16">
         {Array.from({ length: days }).map((_, i) => {
@@ -743,8 +744,9 @@ export default function GuestHomeHero() {
               className="mt-3 text-sm sm:text-[15px] text-neutral-600 leading-relaxed max-w-md"
             >
               {SHOW_OG_TRACKERS
-                ? 'Topic-wise MCQs, timed mocks, and day-by-day OG Tracker paths — free to start.'
-                : 'Topic-wise MCQs and timed mocks for competitive exams — free to start.'}
+                ? 'Topic-wise MCQs, timed mocks, and day-by-day OG Tracker paths. '
+                : 'Topic-wise MCQs and timed mocks for competitive exams. '}
+              <OfferLineText />
             </motion.p>
 
             <motion.div

@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { auth } from "@/auth";
 import { canonicalAuthHost, publicRequestHostname } from "@/lib/authCookies";
 import { isAdminEmail } from "@/features/mock-test/lib/mockTestUtils";
+import { SHOW_OG_TRACKERS } from "@/lib/launchFlags";
 
 const ARTICLE_CATEGORY_SLUGS = new Set([
   "latest-jobs",
@@ -61,11 +62,26 @@ const withAuth = auth((req) => {
 
   if (pathname === "/roadmaps" || pathname.startsWith("/roadmaps/")) {
     const url = req.nextUrl.clone();
+    if (!SHOW_OG_TRACKERS) {
+      url.pathname = "/";
+      url.search = "";
+      return NextResponse.redirect(url);
+    }
     url.pathname =
       pathname === "/roadmaps"
         ? "/og-trackers"
         : pathname.replace(/^\/roadmaps/, "/og-trackers");
     return NextResponse.redirect(url, 308);
+  }
+
+  if (
+    !SHOW_OG_TRACKERS &&
+    (pathname === "/og-trackers" || pathname.startsWith("/og-trackers/"))
+  ) {
+    const url = req.nextUrl.clone();
+    url.pathname = "/";
+    url.search = "";
+    return NextResponse.redirect(url);
   }
 
   // Legacy parallel practice loop → exam catalog / category hubs

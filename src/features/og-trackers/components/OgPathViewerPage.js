@@ -30,6 +30,7 @@ import { appendOgReturnParams } from '@/features/og-trackers/lib/platformUrls';
 import { ogWatchPath } from '@/features/og-trackers/lib/watchUrl';
 import { GUEST_BRAND, easeOut } from '@/features/guest/components/guestMotion';
 import { APP_GUTTER, APP_NAV_CONTENT_OFFSET } from '@/lib/appChrome';
+import DayPassUpsell from '@/features/credits/components/DayPassUpsell';
 
 function Shimmer({ className = '' }) {
   return (
@@ -686,6 +687,14 @@ export default function OgPathViewerPage() {
             No steps in this path yet.
           </p>
         ) : null}
+
+        <DayPassUpsell
+          message={(price) =>
+            path.percent >= 100 && path.totalResources > 0
+              ? `You finished this tracker. Unlimited practice and mocks are ₹${price} for 24 hours.`
+              : `OG Trackers stay free. Unlimited practice and mocks are ₹${price} for 24 hours.`
+          }
+        />
 
         <p className="mt-4 text-xs text-neutral-500">
           Watch progress saves in the player. Practice and mock progress update when you refresh

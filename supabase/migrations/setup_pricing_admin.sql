@@ -9,14 +9,14 @@
 -- ── Credit costs (singleton row) ─────────────────────────────────────────────
 CREATE TABLE IF NOT EXISTS public.credit_pricing_settings (
   id INTEGER PRIMARY KEY DEFAULT 1 CHECK (id = 1),
-  signup_bonus_credits INTEGER NOT NULL DEFAULT 60 CHECK (signup_bonus_credits >= 0),
+  signup_bonus_credits INTEGER NOT NULL DEFAULT 5 CHECK (signup_bonus_credits >= 0),
   practice_question_cost INTEGER NOT NULL DEFAULT 1 CHECK (practice_question_cost >= 0),
   mock_test_cost INTEGER NOT NULL DEFAULT 5 CHECK (mock_test_cost >= 0),
   updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
 
 INSERT INTO public.credit_pricing_settings (id, signup_bonus_credits, practice_question_cost, mock_test_cost)
-VALUES (1, 60, 1, 5)
+VALUES (1, 5, 1, 5)
 ON CONFLICT (id) DO NOTHING;
 
 -- ── Subscription plan catalog ───────────────────────────────────────────────

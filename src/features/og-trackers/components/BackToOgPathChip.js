@@ -3,6 +3,7 @@
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
 import { Map } from 'lucide-react';
+import { SHOW_OG_TRACKERS } from '@/lib/launchFlags';
 
 /**
  * Slim chip when arriving from an OG Tracker path (?from=og&path=slug).
@@ -12,7 +13,7 @@ export default function BackToOgPathChip({ className = '' }) {
   const from = searchParams?.get('from');
   const pathSlug = searchParams?.get('path');
 
-  if (from !== 'og' || !pathSlug) return null;
+  if (!SHOW_OG_TRACKERS || from !== 'og' || !pathSlug) return null;
 
   const safeSlug = String(pathSlug)
     .trim()

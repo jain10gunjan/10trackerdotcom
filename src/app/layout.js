@@ -20,11 +20,11 @@ const gaMeasurementId = process.env.NEXT_PUBLIC_GA_MEASUREMENT_ID?.trim();
 const hasGaMeasurementId = Boolean(gaMeasurementId);
 
 const defaultDescription =
-  "Practice topic-wise MCQs and timed mocks, then follow OG Tracker paths — free to start on 10Tracker.";
+  "Practice topic-wise MCQs and timed mocks for competitive exams on 10Tracker.";
 
 export const metadata = {
   title: {
-    default: "10Tracker - Exam Practice, Mocks & OG Trackers",
+    default: "10Tracker - Exam Practice & Mocks",
     template: "%s | 10tracker",
   },
   description: defaultDescription,
@@ -38,7 +38,6 @@ export const metadata = {
     "competitive exams",
     "mock tests",
     "MCQ practice",
-    "OG Trackers",
     "study materials",
   ],
   authors: [{ name: "10tracker Team" }],
@@ -54,7 +53,7 @@ export const metadata = {
     type: "website",
     locale: "en_IN",
     url: siteUrl,
-    title: "10Tracker - Exam Practice, Mocks & OG Trackers",
+    title: "10Tracker - Exam Practice & Mocks",
     description: defaultDescription,
     siteName: "10tracker",
     images: [
@@ -62,13 +61,13 @@ export const metadata = {
         url: "/og-image.jpg",
         width: 1200,
         height: 630,
-        alt: "10Tracker - Exam Practice & OG Trackers",
+        alt: "10Tracker - Exam Practice & Mocks",
       },
     ],
   },
   twitter: {
     card: "summary_large_image",
-    title: "10Tracker - Exam Practice, Mocks & OG Trackers",
+    title: "10Tracker - Exam Practice & Mocks",
     description: defaultDescription,
     images: ["/og-image.jpg"],
     creator: "@10tracker",

@@ -6,6 +6,7 @@ import { useSession, signIn, signOut as nextAuthSignOut } from 'next-auth/react'
 import { getProgressUserId } from '@/lib/progressIdentity';
 import { isAdminEmail } from '@/features/mock-test/lib/mockTestUtils';
 import { getSafeRedirect } from '@/lib/safeRedirect';
+import { buildWelcomeHref, hasSeenSignupOffer } from '@/features/credits/lib/signupOffer';
 
 const AuthContext = createContext({
   user: null,
@@ -44,6 +45,25 @@ function normalizeUser(sessionUser) {
   };
 }
 
+function callbackWithOffer(callbackUrl) {
+  const path = callbackUrl.split('?')[0];
+  if (
+    path === '/welcome' ||
+    path.startsWith('/extension') ||
+    path.startsWith('/admin') ||
+    hasSeenSignupOffer()
+  ) {
+    return callbackUrl;
+  }
+
+  let target = callbackUrl;
+  if (path === '/sign-in' || path === '/sign-up') {
+    const params = new URLSearchParams(callbackUrl.split('?')[1] || '');
+    target = getSafeRedirect(params.get('redirect')) || '/';
+  }
+  return buildWelcomeHref(target);
+}
+
 export const AuthProvider = ({ children }) => {
   const { data: session, status } = useSession();
   const [showAuthModal, setShowAuthModalOpen] = useState(false);
@@ -66,7 +86,7 @@ export const AuthProvider = ({ children }) => {
   const signInWithGoogle = useCallback(async (options = {}) => {
     const { redirectUrl } = options;
     const callbackUrl = getSafeRedirect(redirectUrl) || '/';
-    await signIn('google', { callbackUrl });
+    await signIn('google', { callbackUrl: callbackWithOffer(callbackUrl) });
   }, []);
 
   const signOut = useCallback(async () => {

@@ -209,7 +209,7 @@ export default function AdminUsersDashboard({
   const [authFilter, setAuthFilter] = useState("all");
   const [tierFilter, setTierFilter] = useState("all");
   const [purchaseFilter, setPurchaseFilter] = useState("all");
-  const [sortBy, setSortBy] = useState("last_active");
+  const [sortBy, setSortBy] = useState("signup");
   const [selectedUser, setSelectedUser] = useState(null);
 
   const allAreas = useMemo(() => {
@@ -326,6 +326,12 @@ export default function AdminUsersDashboard({
           tone="sky"
         />
       </div>
+
+      <p className="mb-6 text-xs leading-relaxed text-neutral-500 max-w-3xl">
+        Purchased is a completed payment. Tried checkout is a Razorpay order that was opened and
+        not paid. If Tried stays at 0, people are not reaching checkout. If Tried rises and
+        Purchased stays flat, they are leaving the Razorpay window.
+      </p>
 
       <SubscriptionReport report={summary?.subscriptionReport} />
 

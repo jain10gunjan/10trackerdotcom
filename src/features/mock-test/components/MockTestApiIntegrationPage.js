@@ -14,6 +14,11 @@ import {
   Database
 } from 'lucide-react';
 import toast from 'react-hot-toast';
+import {
+  slugifyExamCategory,
+  slugifyExamField,
+  taxonomyFromTestbook,
+} from '@/features/mock-test/lib/mockTestUtils';
 
 export default function ApiIntegrationPage() {
   const router = useRouter();
@@ -33,6 +38,8 @@ export default function ApiIntegrationPage() {
   });
   const [savedConfigs, setSavedConfigs] = useState([]);
   const [selectedConfig, setSelectedConfig] = useState('');
+  const [batchCategory, setBatchCategory] = useState('');
+  const [displayLang, setDisplayLang] = useState('en');
 
 
   // Filter questions based on search and filters
@@ -42,7 +49,9 @@ export default function ApiIntegrationPage() {
     if (searchTerm) {
       filtered = filtered.filter(q => 
         q.question?.toLowerCase().includes(searchTerm.toLowerCase()) ||
+        q.lang_hi_question_text?.toLowerCase().includes(searchTerm.toLowerCase()) ||
         q.topic?.toLowerCase().includes(searchTerm.toLowerCase()) ||
+        q.chapter?.toLowerCase().includes(searchTerm.toLowerCase()) ||
         q.subject?.toLowerCase().includes(searchTerm.toLowerCase())
       );
     }
@@ -66,6 +75,23 @@ export default function ApiIntegrationPage() {
   const categories = [...new Set(questions.map(q => q.category))].filter(Boolean);
   const difficulties = [...new Set(questions.map(q => q.difficulty))].filter(Boolean);
   const subjects = [...new Set(questions.map(q => q.subject))].filter(Boolean);
+  const currentBatchCategory = categories.length === 1 ? categories[0] : '';
+
+  const applyBatchCategory = () => {
+    const nextCategory = slugifyExamCategory(batchCategory);
+    if (!nextCategory) {
+      toast.error('Enter a category for this batch');
+      return;
+    }
+    if (questions.length === 0) {
+      toast.error('Fetch questions first');
+      return;
+    }
+    setQuestions((prev) => prev.map((question) => ({ ...question, category: nextCategory })));
+    setSelectedCategory('');
+    setBatchCategory(nextCategory);
+    toast.success(`Category set to ${nextCategory} for ${questions.length} questions`);
+  };
 
   // HTML decoding function for use in export and save
   const decodeHtml = (html) => {
@@ -133,6 +159,25 @@ export default function ApiIntegrationPage() {
     return decoded;
   };
 
+  const applySolutionTaxonomy = (questionList, solutionMap) => {
+    if (!Array.isArray(questionList)) return [];
+    return questionList.map((question) => {
+      const solution = solutionMap?.[question._id];
+      const taxonomy = taxonomyFromTestbook(question, solution, question.subject);
+      const hindiSolution = decodeHtml(solution?.sol?.hn?.value || question.lang_hi_solutiontext || '');
+      return {
+        ...question,
+        category: slugifyExamCategory(question.category),
+        subject: taxonomy.subject || slugifyExamField(question.subject),
+        chapter: taxonomy.chapter || slugifyExamField(question.chapter),
+        topic: taxonomy.topic || slugifyExamField(question.topic),
+        year: slugifyExamField(question.year) || question.year,
+        topic_list: taxonomy.topic_list || question.topic_list,
+        lang_hi_solutiontext: hindiSolution.trim() ? hindiSolution : (question.lang_hi_solutiontext || null),
+      };
+    });
+  };
+
   // Fetch questions from API
   const fetchQuestions = async () => {
     if (!apiConfig.questionsApiUrl) {
@@ -164,7 +209,9 @@ export default function ApiIntegrationPage() {
       console.log('Backend response:', data);
 
       if (data.success) {
-        setQuestions(data.questions);
+        const nextQuestions = applySolutionTaxonomy(data.questions, solutions);
+        setQuestions(nextQuestions);
+        setBatchCategory(nextQuestions[0]?.category || '');
         toast.success(`Successfully fetched ${data.count} questions`);
       } else {
         throw new Error(data.error || 'Failed to fetch questions');
@@ -202,6 +249,7 @@ export default function ApiIntegrationPage() {
 
       if (data.success) {
         setSolutions(data.solutions);
+        setQuestions((prev) => applySolutionTaxonomy(prev, data.solutions));
         toast.success(`Successfully fetched ${data.count} solutions`);
       } else {
         throw new Error(data.error || 'Failed to fetch solutions');
@@ -217,13 +265,15 @@ export default function ApiIntegrationPage() {
 
 
      // Get solution for a specific question
-   const getSolution = (questionId) => {
+   const getSolution = (questionId, lang = 'en') => {
      const solution = solutions[questionId];
      if (!solution) return null;
      
      // Extract only the solution text content
      let solutionText = null;
-     if (solution.sol?.en?.value) {
+     if (lang === 'hi') {
+       solutionText = solution.sol?.hn?.value || null;
+     } else if (solution.sol?.en?.value) {
        solutionText = solution.sol.en.value;
      } else if (solution.value) {
        solutionText = solution.value;
@@ -329,21 +379,8 @@ export default function ApiIntegrationPage() {
          // Get solution data for this question
          const solutionData = solutions[question._id];
          
-         // Extract topic list from solution's globalConcept (if available)
-         let topicList = ["Home", "General"];
-         if (solutionData && solutionData.globalConcept && Array.isArray(solutionData.globalConcept) && solutionData.globalConcept[0]) {
-           const gc = solutionData.globalConcept[0];
-           topicList = [
-             gc.s?.title,
-             gc.c?.title,
-             gc.t?.title,
-             gc.st?.title,
-             gc.st1?.title,
-             gc.st2?.title,
-             gc.st3?.title,
-             gc.st4?.title
-           ].filter(Boolean); // Remove empty/null values
-         }
+         const taxonomy = taxonomyFromTestbook(question, solutionData, question.subject);
+         const topicList = taxonomy.topic_list || ["Home", "General"];
          
          // Convert correctOption from number to letter (1->A, 2->B, 3->C, 4->D)
          let correctOption = question.correct_option || "";
@@ -352,50 +389,21 @@ export default function ApiIntegrationPage() {
            correctOption = numToLetter[solutionData.correctOption] || solutionData.correctOption;
          }
          
-         // Transform year field: remove spaces, brackets, special chars, convert to lowercase, join with hyphens
-         let transformedYear = question.year || "Unknown Year";
-         if (transformedYear && transformedYear !== "Unknown Year") {
-           transformedYear = transformedYear
-             .replace(/[()\[\]{}]/g, '') // Remove brackets: (), [], {}
-             .replace(/[^\w\s-]/g, '') // Remove special characters except letters, numbers, spaces, hyphens
-             .replace(/\s+/g, '-') // Replace spaces with hyphens
-             .toLowerCase() // Convert to lowercase
-             .replace(/-+/g, '-') // Replace multiple consecutive hyphens with single hyphen
-             .replace(/^-|-$/g, ''); // Remove leading/trailing hyphens
-         }
-         
-         // Transform category field: same transformation as year but UPPERCASE
-         let transformedCategory = question.category || "GATE";
-         if (transformedCategory && transformedCategory !== "GATE") {
-           transformedCategory = transformedCategory
-             .replace(/[()\[\]{}]/g, '') // Remove brackets: (), [], {}
-             .replace(/[^\w\s-]/g, '') // Remove special characters except letters, numbers, spaces, hyphens
-             .replace(/\s+/g, '-') // Replace spaces with hyphens
-             .toUpperCase() // Convert to UPPERCASE
-             .replace(/-+/g, '-') // Replace multiple consecutive hyphens with single hyphen
-             .replace(/^-|-$/g, ''); // Remove leading/trailing hyphens
-         }
-         
-         // Transform topic field: same transformation as year
-         let transformedTopic = question.topic || "general";
-         if (transformedTopic && transformedTopic !== "general") {
-           transformedTopic = transformedTopic
-             .replace(/[()\[\]{}]/g, '') // Remove brackets: (), [], {}
-             .replace(/[^\w\s-]/g, '') // Remove special characters except letters, numbers, spaces, hyphens
-             .replace(/\s+/g, '-') // Replace spaces with hyphens
-             .toLowerCase() // Convert to lowercase
-             .replace(/-+/g, '-') // Replace multiple consecutive hyphens with single hyphen
-             .replace(/^-|-$/g, ''); // Remove leading/trailing hyphens
-         }
+         const transformedYear = slugifyExamField(question.year) || "unknown-year";
+         const transformedCategory = slugifyExamCategory(question.category) || "GATE";
+         const transformedTopic = taxonomy.topic || slugifyExamField(question.topic) || "general";
+         const transformedChapter = taxonomy.chapter || slugifyExamField(question.chapter);
+         const transformedSubject = taxonomy.subject || slugifyExamField(question.subject) || "general";
          
                     // Map to exact schema format using the transformed data from UI
                        const mappedQuestion = {
               "_id": question._id || `generated_${Date.now()}_${index}`,
               "topic": transformedTopic,
+              "chapter": transformedChapter,
               "category": transformedCategory,
-              "difficulty": question.difficulty || "medium",
+              "difficulty": question.difficulty || ["easy", "medium", "hard"][Math.floor(Math.random() * 3)],
               "year": transformedYear,
-              "subject": question.subject || "general",
+              "subject": transformedSubject,
                         "question": decodeHtml(question.question) || "Question text not available",
              "options_A": decodeHtml(question.options_A) || "",
              "options_B": decodeHtml(question.options_B) || "",
@@ -405,7 +413,13 @@ export default function ApiIntegrationPage() {
            "solution": question.solution || "", // URL or reference if available
            "questionCode": question.questionCode || null,
            "questionImage": question.questionImage || null,
-                        "solutiontext": (() => {
+                        "lang_hi_question_text": question.lang_hi_question_text || null,
+           "lang_hi_options_a": question.lang_hi_options_a || null,
+           "lang_hi_options_b": question.lang_hi_options_b || null,
+           "lang_hi_options_c": question.lang_hi_options_c || null,
+           "lang_hi_options_d": question.lang_hi_options_d || null,
+           "lang_hi_solutiontext": decodeHtml(solution?.sol?.hn?.value || question.lang_hi_solutiontext || '') || null,
+           "solutiontext": (() => {
                           const finalSolutionText = solutionText || decodeHtml(question.solutiontext) || "";
                           if (index < 3) {
                             console.log(`Question ${index + 1} solutiontext processing:`, {
@@ -525,34 +539,11 @@ export default function ApiIntegrationPage() {
           // Get solution data for this question
           const solutionData = solutions[question._id];
           
-          // Extract topic list from solution's globalConcept (if available)
-          let topicList = ["Home", "General"];
-         let transformedTopic = '';
-         if (
-          solutionData &&
-          Array.isArray(solutionData.globalConcept) &&
-          solutionData.globalConcept[0]
-        ) {
-          const gc = solutionData.globalConcept[0];
-        
-          
-            transformedTopic = gc.t?.title?.replace(/\s+/g, "-") // Spaces -> hyphens
-              .toLowerCase() // Lowercase
-              .replace(/-+/g, "-") // Collapse multiple hyphens
-              
-          
-        
-          topicList = [
-            gc.s?.title,
-            gc.c?.title,
-            gc.t?.title,
-            gc.st?.title,
-            gc.st1?.title,
-            gc.st2?.title,
-            gc.st3?.title,
-            gc.st4?.title,
-          ].filter(Boolean);
-        }
+          const taxonomy = taxonomyFromTestbook(question, solutionData, question.subject);
+          const topicList = taxonomy.topic_list || ["Home", "General"];
+          const transformedTopic = taxonomy.topic || slugifyExamField(question.topic);
+          const transformedChapter = taxonomy.chapter || slugifyExamField(question.chapter);
+          const transformedSubject = taxonomy.subject || slugifyExamField(question.subject) || "general";
         
           
           // Convert correctOption from number to letter (1->A, 2->B, 3->C, 4->D)
@@ -562,50 +553,18 @@ export default function ApiIntegrationPage() {
             correctOption = numToLetter[solutionData.correctOption] || solutionData.correctOption;
           }
           
-          // Transform year field: remove spaces, brackets, special chars, convert to lowercase, join with hyphens
-          let transformedYear = question.year || "Unknown Year";
-          if (transformedYear && transformedYear !== "Unknown Year") {
-            transformedYear = transformedYear
-              .replace(/[()\[\]{}]/g, '') // Remove brackets: (), [], {}
-              .replace(/[^\w\s-]/g, '') // Remove special characters except letters, numbers, spaces, hyphens
-              .replace(/\s+/g, '-') // Replace spaces with hyphens
-              .toLowerCase() // Convert to lowercase
-              .replace(/-+/g, '-') // Replace multiple consecutive hyphens with single hyphen
-              .replace(/^-|-$/g, ''); // Remove leading/trailing hyphens
-          }
-          
-          // Transform category field: same transformation as year but UPPERCASE
-          let transformedCategory = question.category || "GATE";
-          if (transformedCategory && transformedCategory !== "GATE") {
-            transformedCategory = transformedCategory
-              .replace(/[()\[\]{}]/g, '') // Remove brackets: (), [], {}
-              .replace(/[^\w\s-]/g, '') // Remove special characters except letters, numbers, spaces, hyphens
-              .replace(/\s+/g, '-') // Replace spaces with hyphens
-              .toUpperCase() // Convert to UPPERCASE
-              .replace(/-+/g, '-') // Replace multiple consecutive hyphens with single hyphen
-              .replace(/^-|-$/g, ''); // Remove leading/trailing hyphens
-          }
-          
-          // Transform topic field: same transformation as year
-          // let transformedTopic = question.topic || "general";
-          // //if (transformedTopic && transformedTopic !== "general") {
-          //   transformedTopic = transformedTopic
-          //     .replace(/[()\[\]{}]/g, '') // Remove brackets: (), [], {}
-          //     .replace(/[^\w\s-]/g, '') // Remove special characters except letters, numbers, spaces, hyphens
-          //     .replace(/\s+/g, '-') // Replace spaces with hyphens
-          //     .toLowerCase() // Convert to lowercase
-          //     .replace(/-+/g, '-') // Replace multiple consecutive hyphens with single hyphen
-          //     .replace(/^-|-$/g, ''); // Remove leading/trailing hyphens
-          //}
+          const transformedYear = slugifyExamField(question.year) || "unknown-year";
+          const transformedCategory = slugifyExamCategory(question.category) || "GATE";
           
           // Map to exact schema format for database
           return {
             "_id": question._id || `generated_${Date.now()}_${index}`,
             "topic": transformedTopic,
+            "chapter": transformedChapter,
             "category": transformedCategory,
-            "difficulty": question.difficulty || "medium",
+            "difficulty": question.difficulty || ["easy", "medium", "hard"][Math.floor(Math.random() * 3)],
             "year": transformedYear,
-            "subject": question.subject || "general",
+            "subject": transformedSubject,
             "question": decodeHtml(question.question) || "Question text not available",
             "options_A": decodeHtml(question.options_A) || "",
             "options_B": decodeHtml(question.options_B) || "",
@@ -615,6 +574,12 @@ export default function ApiIntegrationPage() {
             "solution": question.solution || "", // URL or reference if available
             "questionCode": question.questionCode || null,
             "questionImage": question.questionImage || null,
+            "lang_hi_question_text": question.lang_hi_question_text || null,
+            "lang_hi_options_a": question.lang_hi_options_a || null,
+            "lang_hi_options_b": question.lang_hi_options_b || null,
+            "lang_hi_options_c": question.lang_hi_options_c || null,
+            "lang_hi_options_d": question.lang_hi_options_d || null,
+            "lang_hi_solutiontext": decodeHtml(solution?.sol?.hn?.value || question.lang_hi_solutiontext || '') || null,
             "solutiontext": (() => {
               const finalSolutionText = solutionText || decodeHtml(question.solutiontext) || "";
               if (index < 3) {
@@ -895,6 +860,32 @@ export default function ApiIntegrationPage() {
               ))}
             </select>
           </div>
+          {questions.length > 0 && (
+            <div className="mb-4 flex flex-col gap-3 rounded-lg border border-amber-200 bg-amber-50 p-4 md:flex-row md:items-end">
+              <div className="flex-1">
+                <label className="mb-1 block text-sm font-medium text-amber-900">
+                  Batch category
+                </label>
+                <input
+                  type="text"
+                  value={batchCategory}
+                  onChange={(e) => setBatchCategory(e.target.value)}
+                  placeholder={currentBatchCategory || 'SSC'}
+                  className="w-full rounded-lg border border-amber-300 bg-white p-2 focus:border-transparent focus:ring-2 focus:ring-amber-500"
+                />
+                <p className="mt-1 text-xs text-amber-800">
+                  Applies to all {questions.length} fetched questions. Saved as uppercase with hyphens.
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={applyBatchCategory}
+                className="rounded-lg bg-amber-600 px-4 py-2 text-white transition-colors hover:bg-amber-700"
+              >
+                Apply to all questions
+              </button>
+            </div>
+          )}
           <div className="flex items-center justify-between text-sm text-gray-600">
             <span>Showing {filteredQuestions.length} of {questions.length} questions</span>
             {questions.length > 0 && (
@@ -915,7 +906,27 @@ export default function ApiIntegrationPage() {
         {/* Questions List */}
         <div className="bg-white rounded-lg shadow">
           <div className="px-6 py-4 border-b border-gray-200 flex items-center justify-between">
-            <h3 className="text-lg font-semibold text-gray-900">Questions</h3>
+            <div className="flex items-center gap-3">
+              <h3 className="text-lg font-semibold text-gray-900">Questions</h3>
+              {questions.length > 0 && (
+                <div className="flex rounded-lg border border-gray-300 overflow-hidden">
+                  <button
+                    type="button"
+                    onClick={() => setDisplayLang('en')}
+                    className={`px-3 py-1 text-sm ${displayLang === 'en' ? 'bg-blue-600 text-white' : 'bg-white text-gray-700'}`}
+                  >
+                    EN
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setDisplayLang('hi')}
+                    className={`px-3 py-1 text-sm ${displayLang === 'hi' ? 'bg-blue-600 text-white' : 'bg-white text-gray-700'}`}
+                  >
+                    HI
+                  </button>
+                </div>
+              )}
+            </div>
                          {questions.length > 0 && (
                <div className="flex space-x-2">
                  <button
@@ -967,9 +978,10 @@ export default function ApiIntegrationPage() {
                     <QuestionCard
                       key={question._id}
                       question={question}
-                      solution={getSolution(question._id)}
+                      solution={getSolution(question._id, displayLang)}
                       index={index}
                       decodeHtml={decodeHtml}
+                      lang={displayLang}
                     />
                   ))}
               </div>
@@ -982,9 +994,22 @@ export default function ApiIntegrationPage() {
 }
 
 // Question Card Component
-function QuestionCard({ question, solution, index, decodeHtml }) {
+function QuestionCard({ question, solution, index, decodeHtml, lang = 'en' }) {
   const [showSolution, setShowSolution] = useState(false);
   const [showFullQuestion, setShowFullQuestion] = useState(false);
+  const isHindi = lang === 'hi';
+  const questionText = isHindi ? (question.lang_hi_question_text || '') : (question.question || '');
+  const optionA = isHindi ? question.lang_hi_options_a : question.options_A;
+  const optionB = isHindi ? question.lang_hi_options_b : question.options_B;
+  const optionC = isHindi ? question.lang_hi_options_c : question.options_C;
+  const optionD = isHindi ? question.lang_hi_options_d : question.options_D;
+  const solutionText = isHindi ? (question.lang_hi_solutiontext || '') : (question.solutiontext || '');
+  const hasHindi = Boolean(
+    question.lang_hi_question_text ||
+    question.lang_hi_options_a ||
+    question.lang_hi_solutiontext ||
+    solution
+  );
 
   const stripHtml = (html) => {
     if (!html) return '';
@@ -1024,6 +1049,11 @@ function QuestionCard({ question, solution, index, decodeHtml }) {
               {question.subject}
             </span>
           )}
+          {question.chapter && (
+            <span className="bg-indigo-100 text-indigo-800 text-xs px-2 py-1 rounded-full">
+              {question.chapter}
+            </span>
+          )}
           {question.category && (
             <span className="bg-gray-100 text-gray-800 text-xs px-2 py-1 rounded-full">
               {question.category}
@@ -1046,8 +1076,8 @@ function QuestionCard({ question, solution, index, decodeHtml }) {
              <span>Question:</span>
              <button
                onClick={() => {
-                 const rawText = question.question;
-                 const decodedText = decodeHtml(question.question);
+                 const rawText = questionText;
+                 const decodedText = decodeHtml(questionText);
                  alert(`Raw HTML:\n${rawText.substring(0, 500)}...\n\nDecoded HTML:\n${decodedText.substring(0, 500)}...`);
                }}
                className="text-xs bg-blue-200 hover:bg-blue-300 px-2 py-1 rounded"
@@ -1056,12 +1086,14 @@ function QuestionCard({ question, solution, index, decodeHtml }) {
              </button>
            </h4>
            <div className="text-gray-700">
-             {showFullQuestion ? (
-               <div dangerouslySetInnerHTML={{ __html: decodeHtml(question.question) }} />
+             {isHindi && !hasHindi ? (
+               <p className="text-sm text-gray-500">Hindi text is not available for this question.</p>
+             ) : showFullQuestion ? (
+               <div dangerouslySetInnerHTML={{ __html: decodeHtml(questionText) }} />
              ) : (
                <div>
-                 {truncateText(question.question)}
-                 {question.question && question.question.length > 150 && (
+                 {truncateText(questionText)}
+                 {questionText && questionText.length > 150 && (
                    <button
                      onClick={() => setShowFullQuestion(true)}
                      className="text-blue-600 hover:text-blue-800 text-sm ml-2"
@@ -1075,23 +1107,23 @@ function QuestionCard({ question, solution, index, decodeHtml }) {
          </div>
 
                  {/* Options */}
-         {question.options_A && (
+         {(optionA || optionB || optionC || optionD) && (
            <div className="grid grid-cols-1 md:grid-cols-2 gap-2 mb-3">
              <div className="flex items-center space-x-2">
                <span className="text-sm font-medium text-gray-600">A:</span>
-               <div className="text-sm text-gray-700" dangerouslySetInnerHTML={{ __html: decodeHtml(question.options_A) }} />
+               <div className="text-sm text-gray-700" dangerouslySetInnerHTML={{ __html: decodeHtml(optionA) }} />
              </div>
              <div className="flex items-center space-x-2">
                <span className="text-sm font-medium text-gray-600">B:</span>
-               <div className="text-sm text-gray-700" dangerouslySetInnerHTML={{ __html: decodeHtml(question.options_B) }} />
+               <div className="text-sm text-gray-700" dangerouslySetInnerHTML={{ __html: decodeHtml(optionB) }} />
              </div>
              <div className="flex items-center space-x-2">
                <span className="text-sm font-medium text-gray-600">C:</span>
-               <div className="text-sm text-gray-700" dangerouslySetInnerHTML={{ __html: decodeHtml(question.options_C) }} />
+               <div className="text-sm text-gray-700" dangerouslySetInnerHTML={{ __html: decodeHtml(optionC) }} />
              </div>
              <div className="flex items-center space-x-2">
                <span className="text-sm font-medium text-gray-600">D:</span>
-               <div className="text-sm text-gray-700" dangerouslySetInnerHTML={{ __html: decodeHtml(question.options_D) }} />
+               <div className="text-sm text-gray-700" dangerouslySetInnerHTML={{ __html: decodeHtml(optionD) }} />
              </div>
            </div>
          )}
@@ -1101,6 +1133,13 @@ function QuestionCard({ question, solution, index, decodeHtml }) {
           <div className="mb-3">
             <span className="text-sm font-medium text-gray-600">Correct Answer: </span>
             <span className="text-sm font-medium text-green-600">{question.correct_option}</span>
+          </div>
+        )}
+
+        {question.chapter && (
+          <div className="mb-3">
+            <span className="text-sm font-medium text-gray-600">Chapter: </span>
+            <span className="text-sm text-gray-700">{question.chapter}</span>
           </div>
         )}
 
@@ -1135,15 +1174,15 @@ function QuestionCard({ question, solution, index, decodeHtml }) {
         )}
 
                  {/* Solution Text */}
-         {question.solutiontext && (
+         {solutionText && (
            <div className="border-t border-gray-200 pt-4">
              <h4 className="font-medium text-gray-900 mb-2 flex items-center justify-between">
                <span>Solution Text:</span>
                <div className="flex space-x-2">
                  <button
                    onClick={() => {
-                     console.log('Raw solutiontext:', question.solutiontext);
-                     console.log('Decoded solutiontext:', decodeHtml(question.solutiontext));
+                     console.log('Raw solutiontext:', solutionText);
+                     console.log('Decoded solutiontext:', decodeHtml(solutionText));
                    }}
                    className="text-xs bg-gray-200 hover:bg-gray-300 px-2 py-1 rounded"
                  >
@@ -1151,8 +1190,8 @@ function QuestionCard({ question, solution, index, decodeHtml }) {
                  </button>
                  <button
                    onClick={() => {
-                     const rawText = question.solutiontext;
-                     const decodedText = decodeHtml(question.solutiontext);
+                     const rawText = solutionText;
+                     const decodedText = decodeHtml(solutionText);
                      alert(`Raw HTML:\n${rawText.substring(0, 500)}...\n\nDecoded HTML:\n${decodedText.substring(0, 500)}...`);
                    }}
                    className="text-xs bg-blue-200 hover:bg-blue-300 px-2 py-1 rounded"
@@ -1162,7 +1201,7 @@ function QuestionCard({ question, solution, index, decodeHtml }) {
                </div>
              </h4>
              <div className="bg-gray-50 rounded-lg p-4">
-               <div dangerouslySetInnerHTML={{ __html: decodeHtml(question.solutiontext) }} />
+               <div dangerouslySetInnerHTML={{ __html: decodeHtml(solutionText) }} />
              </div>
            </div>
          )}

@@ -24,12 +24,15 @@ import {
   DIFFICULTIES,
   EXAM_MINUTES_PER_QUESTION,
   parseDifficultyParam,
+  parseYearParam,
   progressQuestionId,
   formatSlugTitle,
+  formatYearFilterLabel,
   getDifficultyStorageKey,
 } from '@/features/practice/lib/chapterPracticeUtils';
 import {
   fetchChapterCounts,
+  fetchChapterYears,
   fetchChapterQuestions,
   fetchChapterQuestionIds,
   fetchChapterQuestionBodies,
@@ -50,6 +53,11 @@ import {
   linkedCorrectKeysComplete,
   LINKED_CORRECT_SEP,
 } from '@/lib/parseLinkedQuestionSet';
+import {
+  hasHindiQuestionContent,
+  normalizePracticeLang,
+  practiceLangStorageKey,
+} from '@/features/practice/lib/questionLanguage';
 
 const supabase = createClient(
   process.env.NEXT_PUBLIC_SUPABASE_URL,
@@ -101,6 +109,9 @@ export function useChapterPractice(options = {}) {
     return String(initialData?.topic || '').trim() || null;
   }, [searchParams, initialData?.topic]);
 
+  /** Optional paper / year filter from ?year= (exact examtracker.year). URL is source of truth. */
+  const yearFilter = useMemo(() => parseYearParam(searchParams), [searchParams]);
+
   const difficultyStorageKey = useMemo(
     () => getDifficultyStorageKey(category, normalizedChapter),
     [category, normalizedChapter]
@@ -109,12 +120,16 @@ export function useChapterPractice(options = {}) {
   const [questions, setQuestions] = useState(() => initialData?.questions ?? []);
   const [counts, setCounts] = useState(() => initialData?.counts ?? { easy: 0, medium: 0, hard: 0 });
   const [totalQ, setTotalQ] = useState(() => initialData?.totalQ ?? 0);
+  const [yearOptions, setYearOptions] = useState(
+    () => (initialData?.years ?? []).map(String).filter(Boolean)
+  );
   const [matchedChapter, setMatchedChapter] = useState(() => initialData?.matchedChapter ?? null);
   const [loading, setLoading] = useState(() => !initialData?.questions);
   const [loadingQ, setLoadingQ] = useState(false);
   const [progress, setProgress] = useState({ completed: [], correct: [], points: 0 });
   const [editingQuestion, setEditingQuestion] = useState(null);
   const [savingEdit, setSavingEdit] = useState(false);
+  const [displayLang, setDisplayLangState] = useState('en');
   const [difficultyQuestionIds, setDifficultyQuestionIds] = useState(
     () => new Set((initialData?.difficultyIds ?? []).map(progressQuestionId).filter(Boolean))
   );
@@ -159,6 +174,27 @@ export function useChapterPractice(options = {}) {
   }, [user?.id, category, normalizedChapter]);
 
   useEffect(() => {
+    if (typeof window === 'undefined') return;
+    try {
+      const stored = window.localStorage.getItem(practiceLangStorageKey(category));
+      setDisplayLangState(normalizePracticeLang(stored));
+    } catch {
+      setDisplayLangState('en');
+    }
+  }, [category]);
+
+  const setDisplayLang = useCallback((nextLang) => {
+    const lang = normalizePracticeLang(nextLang);
+    setDisplayLangState(lang);
+    if (typeof window === 'undefined') return;
+    try {
+      window.localStorage.setItem(practiceLangStorageKey(category), lang);
+    } catch {
+      /* ignore */
+    }
+  }, [category]);
+
+  useEffect(() => {
     if (sessionMode !== 'exam' || !examEndsAt) return undefined;
     const tick = () => setExamNow(Date.now());
     tick();
@@ -169,13 +205,30 @@ export function useChapterPractice(options = {}) {
   const fetchCounts = useCallback(async () => {
     if (!category || !normalizedChapter) return;
     try {
-      const d = await fetchChapterCounts(category, normalizedChapter, subject, topicFilter);
+      const d = await fetchChapterCounts(
+        category,
+        normalizedChapter,
+        subject,
+        topicFilter,
+        yearFilter
+      );
       setCounts({ easy: d.easy, medium: d.medium, hard: d.hard });
       setTotalQ(d.total);
       if (d.matchedChapter) setMatchedChapter(d.matchedChapter);
     } catch {
       setCounts({ easy: 0, medium: 0, hard: 0 });
       setTotalQ(0);
+    }
+  }, [category, normalizedChapter, subject, topicFilter, yearFilter]);
+
+  const fetchYearOptions = useCallback(async () => {
+    if (!category || !normalizedChapter) return;
+    try {
+      const d = await fetchChapterYears(category, normalizedChapter, subject, topicFilter);
+      setYearOptions((d.years ?? []).map(String).filter(Boolean));
+      if (d.matchedChapter) setMatchedChapter(d.matchedChapter);
+    } catch {
+      setYearOptions([]);
     }
   }, [category, normalizedChapter, subject, topicFilter]);
 
@@ -188,6 +241,7 @@ export function useChapterPractice(options = {}) {
         subject,
         difficulty,
         topic: topicFilter,
+        year: yearFilter,
       });
       const idsArr = (d.ids ?? []).map(progressQuestionId).filter(Boolean);
       setDifficultyIdList(idsArr);
@@ -195,8 +249,9 @@ export function useChapterPractice(options = {}) {
       if (d.matchedChapter) setMatchedChapter(d.matchedChapter);
     } catch {
       setDifficultyQuestionIds(new Set());
+      setDifficultyIdList([]);
     }
-  }, [category, normalizedChapter, subject, topicFilter]);
+  }, [category, normalizedChapter, subject, topicFilter, yearFilter]);
 
   const fetchQuestions = useCallback(async (diff, page = 1, append = false) => {
     if (!normalizedChapter || !category) return;
@@ -214,6 +269,7 @@ export function useChapterPractice(options = {}) {
         limit: QUESTIONS_PER_PAGE,
         signal: ctrl.signal,
         topic: topicFilter,
+        year: yearFilter,
       });
       setQuestions((prev) => (append ? [...prev, ...d.questions] : d.questions));
       setHasMore(d.hasMore);
@@ -227,7 +283,7 @@ export function useChapterPractice(options = {}) {
     } finally {
       setLoadingQ(false);
     }
-  }, [category, normalizedChapter, subject, topicFilter]);
+  }, [category, normalizedChapter, subject, topicFilter, yearFilter]);
 
   const fetchUserProgress = useCallback(async () => {
     const uid = userRef.current?.id;
@@ -437,15 +493,51 @@ export function useChapterPractice(options = {}) {
     router.replace(`${pathname}?${p.toString()}`, { scroll: false });
   }, [activeDifficulty, loadingQ, router, searchParams, pathname]);
 
+  const changeYear = useCallback((nextYear) => {
+    if (loadingQ || examModeRef.current) return;
+    const normalized = parseYearParam(nextYear);
+    const current = yearFilter || null;
+    if ((normalized || null) === current) return;
+    setCurrentPage(1);
+    setHasMore(true);
+    setCurrentIdx(0);
+    hydratedInitialRef.current = false;
+    const p = new URLSearchParams(searchParams.toString());
+    if (normalized) p.set('year', normalized);
+    else p.delete('year');
+    const qs = p.toString();
+    router.replace(qs ? `${pathname}?${qs}` : pathname, { scroll: false });
+  }, [loadingQ, yearFilter, router, searchParams, pathname]);
+
   useEffect(() => {
     changeDifficultyRef.current = changeDifficulty;
   }, [changeDifficulty]);
+
+  useEffect(() => {
+    if (!category || !normalizedChapter) return;
+    if (
+      hydratedInitialRef.current &&
+      Array.isArray(initialData?.years) &&
+      (initialData?.topic || null) === (topicFilter || null)
+    ) {
+      return;
+    }
+    fetchYearOptions();
+  }, [
+    category,
+    normalizedChapter,
+    topicFilter,
+    fetchYearOptions,
+    initialData?.years,
+    initialData?.topic,
+  ]);
 
   useEffect(() => {
     if (!category || !normalizedChapter || !activeDifficulty) return;
     if (
       hydratedInitialRef.current &&
       initialData?.difficulty === activeDifficulty &&
+      (initialData?.year || null) === (yearFilter || null) &&
       difficultyQuestionIds.size > 0
     ) {
       return;
@@ -455,8 +547,10 @@ export function useChapterPractice(options = {}) {
     category,
     normalizedChapter,
     activeDifficulty,
+    yearFilter,
     fetchDifficultyQuestionIds,
     initialData?.difficulty,
+    initialData?.year,
     difficultyQuestionIds.size,
   ]);
 
@@ -660,7 +754,8 @@ export function useChapterPractice(options = {}) {
     if (!category || !normalizedChapter) return;
     if (
       hydratedInitialRef.current &&
-      initialData?.difficulty === activeDifficulty
+      initialData?.difficulty === activeDifficulty &&
+      (initialData?.year || null) === (yearFilter || null)
     ) {
       setLoading(false);
       return;
@@ -677,7 +772,16 @@ export function useChapterPractice(options = {}) {
       }
     })();
     return () => { cancelled = true; };
-  }, [category, normalizedChapter, activeDifficulty, fetchCounts, fetchQuestions, initialData?.difficulty]);
+  }, [
+    category,
+    normalizedChapter,
+    activeDifficulty,
+    yearFilter,
+    fetchCounts,
+    fetchQuestions,
+    initialData?.difficulty,
+    initialData?.year,
+  ]);
 
   useEffect(() => { fetchUserProgress(); }, [user, category, normalizedChapter, fetchUserProgress]);
   useEffect(() => {
@@ -780,6 +884,12 @@ export function useChapterPractice(options = {}) {
         correct_option: editingQuestion.correct_option,
         solution: editingQuestion.solution ?? null,
         solutiontext: editingQuestion.solutiontext ?? null,
+        lang_hi_question_text: editingQuestion.lang_hi_question_text ?? null,
+        lang_hi_options_a: editingQuestion.lang_hi_options_a ?? null,
+        lang_hi_options_b: editingQuestion.lang_hi_options_b ?? null,
+        lang_hi_options_c: editingQuestion.lang_hi_options_c ?? null,
+        lang_hi_options_d: editingQuestion.lang_hi_options_d ?? null,
+        lang_hi_solutiontext: editingQuestion.lang_hi_solutiontext ?? null,
         difficulty: editingQuestion.difficulty,
       });
       if (error) throw error;
@@ -945,6 +1055,10 @@ export function useChapterPractice(options = {}) {
     chapterHref,
     subjectHref,
     topicFilter,
+    yearFilter,
+    yearOptions,
+    yearLabel: yearFilter ? formatYearFilterLabel(yearFilter) : null,
+    changeYear,
     matchedChapter,
     difficultyIdList,
     filteredGlobalIndices,
@@ -989,6 +1103,9 @@ export function useChapterPractice(options = {}) {
     setEditingQuestion,
     savingEdit,
     saveQuestionEdit,
+    displayLang,
+    setDisplayLang,
+    currentHasHindi: hasHindiQuestionContent(curQ),
     rewritingId,
     rewriteQuestion,
     firstPendingIdx,

@@ -1,14 +1,24 @@
-export const metadata = {
-  title: 'Plans & Pricing | 10Tracker',
-  description:
-    'Compare unlimited practice plans and one-time study roadmaps on 10Tracker. No auto-renewal on practice plans; roadmaps sold separately.',
-  openGraph: {
+import { offerLine } from '@/features/credits/lib/signupOffer';
+import { getPricingConfig } from '@/features/credits/lib/pricingService';
+
+export async function generateMetadata() {
+  const config = await getPricingConfig();
+  const day = config.plans?.day_pass || (config.planList || []).find((plan) => plan.id === 'day_pass');
+  const line = offerLine({
+    freeCreditsEnabled: config.freeCreditsEnabled,
+    signupBonus: config.signupBonus,
+    dayPassPriceInr: day?.priceInr,
+  });
+  return {
     title: 'Plans & Pricing | 10Tracker',
-    description:
-      'Unlimited practice plans and structured study roadmaps — clear pricing, no hidden renewals.',
-    type: 'website',
-  },
-};
+    description: `${line} Practice plans do not auto-renew.`,
+    openGraph: {
+      title: 'Plans & Pricing | 10Tracker',
+      description: line,
+      type: 'website',
+    },
+  };
+}
 
 export default function PricingLayout({ children }) {
   return children;

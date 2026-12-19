@@ -31,7 +31,12 @@ function loadRazorpayScript() {
   });
 }
 
-export default function SubscriptionCheckout({ planId, termsAccepted = false, className = '' }) {
+export default function SubscriptionCheckout({
+  planId,
+  termsAccepted = false,
+  className = '',
+  onCheckoutStart,
+}) {
   const { user, isAuthenticated } = useAuth();
   const { refreshWallet, plans: walletPlans } = useCredits();
   const router = useRouter();
@@ -43,9 +48,11 @@ export default function SubscriptionCheckout({ planId, termsAccepted = false, cl
 
   const handleCheckout = async () => {
     if (!termsAccepted) {
-      setError('Please accept the Terms and Privacy Policy above.');
+      setError('Tick the terms box above, then try again.');
       return;
     }
+
+    onCheckoutStart?.();
 
     if (!isAuthenticated || !user?.email) {
       router.push(`/sign-in?redirect=${encodeURIComponent('/pricing')}`);
@@ -142,7 +149,7 @@ export default function SubscriptionCheckout({ planId, termsAccepted = false, cl
     }
   };
 
-  const disabled = loading || !termsAccepted;
+  const disabled = loading;
 
   return (
     <div>
@@ -150,7 +157,6 @@ export default function SubscriptionCheckout({ planId, termsAccepted = false, cl
         type="button"
         onClick={handleCheckout}
         disabled={disabled}
-        title={!termsAccepted ? 'Accept terms above to subscribe' : undefined}
         className={
           className ||
           'w-full px-4 py-3 rounded-xl bg-neutral-900 text-white font-semibold hover:bg-neutral-800 disabled:opacity-50 disabled:cursor-not-allowed transition-colors inline-flex items-center justify-center gap-2'

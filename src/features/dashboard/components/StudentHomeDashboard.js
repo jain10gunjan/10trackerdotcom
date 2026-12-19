@@ -118,7 +118,8 @@ function StudentHomeDashboardInner() {
   const examFromUrl = String(searchParams.get('exam') || '').trim().toLowerCase();
   const { user } = useAuth();
   const { profile: gateProfile, needsProfileCompletion } = useProfileGate();
-  const { credits, unlimited, subscription, walletError, walletReady } = useCredits();
+  const { credits, unlimited, subscription, walletError, walletReady, freeCreditsEnabled, signupBonus } =
+    useCredits();
   const [focusExam, setFocusExam] = useState(examFromUrl);
   const { animate } = useStudentMotion();
 
@@ -454,7 +455,7 @@ function StudentHomeDashboardInner() {
                   <StudentHomeSection
                     eyebrow="Plan"
                     title="Premium and exam date"
-                    description="Your access, credits left, and how many days remain until the exam."
+                    description="Free questions left, your plan, and how many days remain until the exam."
                   >
                     <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
                       <PlanStatusCard
@@ -462,6 +463,8 @@ function StudentHomeDashboardInner() {
                         subscription={subscription}
                         credits={credits}
                         walletReady={walletReady || Boolean(dashboard?.wallet)}
+                        freeCreditsEnabled={freeCreditsEnabled}
+                        signupBonus={signupBonus}
                       />
                       <CountdownCard countdown={countdown} examName={examName} />
                     </div>

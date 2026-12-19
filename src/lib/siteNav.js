@@ -10,18 +10,17 @@ import {
   Shield,
   FileText,
 } from 'lucide-react';
+import {
+  SHOW_OG_TRACKERS,
+  SHOW_OG_AI_PLAYLIST,
+  SHOW_ROADMAPS,
+} from '@/lib/launchFlags';
 
-/**
- * Flip to true when OG Trackers / roadmaps relaunch.
- * Keeps routes and feature code intact while hiding product surfaces.
- */
-export const SHOW_OG_TRACKERS = true;
-
-/** AI playlist builder — keep code, hide from nav/UX until relaunch. */
-export const SHOW_OG_AI_PLAYLIST = false;
-
-/** Hide roadmap catalog/pricing cards. Routes still 308 to OG Trackers. */
-export const SHOW_ROADMAPS = false;
+export {
+  SHOW_OG_TRACKERS,
+  SHOW_OG_AI_PLAYLIST,
+  SHOW_ROADMAPS,
+};
 
 /** OG Trackers are free; do not gate paths behind the old ₹499 premium flag. */
 export const OG_PREMIUM_REQUIRED = false;

@@ -1,6 +1,11 @@
 import { NextResponse } from 'next/server';
 import { verifyAdminAuth } from '@/middleware/adminAuth';
-import { isAllowedExternalApiUrl } from '@/features/mock-test/lib/mockTestUtils';
+import {
+  isAllowedExternalApiUrl,
+  slugifyExamCategory,
+  slugifyExamField,
+  taxonomyFromTestbook,
+} from '@/features/mock-test/lib/mockTestUtils';
 
 export async function POST(request) {
   const { isAdmin, error: authError } = await verifyAdminAuth();
@@ -141,31 +146,46 @@ export async function POST(request) {
         const supabase = getSupabaseServer(true);
 
         // Prepare questions for database insertion
-        const questionsToInsert = questions.map(q => ({
-          _id: q._id,
-          topic: q.topic,
-          category: q.category,
-          difficulty: q.difficulty,
-          year: q.year,
-          subject: q.subject,
-          question: q.question,
-          options_A: q.options_A,
-          options_B: q.options_B,
-          options_C: q.options_C,
-          options_D: q.options_D,
-          correct_option: q.correct_option,
-          solution: q.solution,
-          questionCode: q.questionCode,
-          questionImage: q.questionImage,
-          solutiontext: q.solutiontext,
-          topicList: q.topicList,
-          topic_list: q.topic_list
-        }));
+        const questionsToInsert = questions.map(q => {
+          const taxonomy = taxonomyFromTestbook(q, null, q.subject);
+          return {
+            _id: q._id,
+            topic: slugifyExamField(q.topic) || taxonomy.topic,
+            chapter: slugifyExamField(q.chapter) || taxonomy.chapter,
+            category: slugifyExamCategory(q.category),
+            difficulty: normalizeDifficulty(q.difficulty),
+            year: slugifyExamField(q.year) || q.year,
+            subject: slugifyExamField(q.subject) || taxonomy.subject,
+            question: q.question,
+            options_A: q.options_A,
+            options_B: q.options_B,
+            options_C: q.options_C,
+            options_D: q.options_D,
+            correct_option: q.correct_option,
+            solution: q.solution,
+            questionCode: q.questionCode,
+            questionImage: q.questionImage,
+            solutiontext: q.solutiontext,
+            lang_hi_question_text: q.lang_hi_question_text || null,
+            lang_hi_options_a: q.lang_hi_options_a || null,
+            lang_hi_options_b: q.lang_hi_options_b || null,
+            lang_hi_options_c: q.lang_hi_options_c || null,
+            lang_hi_options_d: q.lang_hi_options_d || null,
+            lang_hi_solutiontext: q.lang_hi_solutiontext || null,
+            topicList: q.topicList,
+            topic_list: q.topic_list
+          };
+        });
 
-        // Upsert questions into examtracker table (insert or update if exists)
+        const existingById = await loadExistingQuestions(supabase, questionsToInsert.map((q) => q._id));
+        const questionsToSave = questionsToInsert.map((incoming) => (
+          mergeSavedQuestion(incoming, existingById.get(String(incoming._id)))
+        ));
+
+        // Upsert merged rows: keep stored English, fill Hindi only when the DB value is empty.
         const { data: insertData, error: insertError } = await supabase
           .from('examtracker')
-          .upsert(questionsToInsert, { 
+          .upsert(questionsToSave, { 
             onConflict: '_id',
             ignoreDuplicates: false 
           })
@@ -179,12 +199,21 @@ export async function POST(request) {
           });
         }
 
-        console.log(`Successfully saved ${questionsToInsert.length} questions to database`);
+        const insertedCount = questionsToSave.filter((q) => !existingById.has(String(q._id))).length;
+        const hindiAddedCount = questionsToInsert.filter((incoming) => {
+          const existing = existingById.get(String(incoming._id));
+          if (!existing) return false;
+          return HINDI_FIELDS.some((field) => !isFilled(existing[field]) && isFilled(incoming[field]));
+        }).length;
+
+        console.log(`Successfully saved ${questionsToSave.length} questions to database`);
         
         return NextResponse.json({
           success: true,
-          savedCount: questionsToInsert.length,
-          message: `Successfully saved ${questionsToInsert.length} questions to database`
+          savedCount: questionsToSave.length,
+          insertedCount,
+          hindiAddedCount,
+          message: `Successfully saved ${questionsToSave.length} questions to database`
         });
 
       } catch (dbError) {
@@ -212,34 +241,134 @@ export async function POST(request) {
   }
 }
 
+const ENGLISH_FIELDS = ['question', 'options_A', 'options_B', 'options_C', 'options_D', 'solution', 'solutiontext'];
+const HINDI_FIELDS = [
+  'lang_hi_question_text',
+  'lang_hi_options_a',
+  'lang_hi_options_b',
+  'lang_hi_options_c',
+  'lang_hi_options_d',
+  'lang_hi_solutiontext',
+];
+const PRESERVED_FIELDS = [
+  'topic',
+  'chapter',
+  'category',
+  'difficulty',
+  'year',
+  'subject',
+  'correct_option',
+  'questionCode',
+  'questionImage',
+  'topicList',
+  'topic_list',
+];
+const SAVE_SELECT = ['_id', ...ENGLISH_FIELDS, ...HINDI_FIELDS, ...PRESERVED_FIELDS].join(', ');
+
+function isFilled(value) {
+  if (value == null) return false;
+  if (typeof value === 'string') return value.trim() !== '';
+  if (Array.isArray(value)) return value.length > 0;
+  if (typeof value === 'object') return Object.keys(value).length > 0;
+  return true;
+}
+
+async function loadExistingQuestions(supabase, ids) {
+  const existingById = new Map();
+  const uniqueIds = [...new Set(ids.filter(Boolean).map((id) => String(id)))];
+
+  for (let i = 0; i < uniqueIds.length; i += 100) {
+    const chunk = uniqueIds.slice(i, i + 100);
+    const { data, error } = await supabase
+      .from('examtracker')
+      .select(SAVE_SELECT)
+      .in('_id', chunk);
+
+    if (error) {
+      throw new Error(`Could not read existing questions: ${error.message}`);
+    }
+
+    for (const row of data || []) {
+      existingById.set(String(row._id), row);
+    }
+  }
+
+  return existingById;
+}
+
+function mergeSavedQuestion(incoming, existing) {
+  if (!existing) return incoming;
+
+  const merged = { ...incoming };
+
+  if (isFilled(existing.question)) {
+    for (const field of ENGLISH_FIELDS) {
+      merged[field] = existing[field];
+    }
+  }
+
+  for (const field of HINDI_FIELDS) {
+    if (isFilled(existing[field])) {
+      merged[field] = existing[field];
+    } else if (isFilled(incoming[field])) {
+      merged[field] = incoming[field];
+    } else {
+      merged[field] = null;
+    }
+  }
+
+  for (const field of PRESERVED_FIELDS) {
+    if (isFilled(existing[field])) {
+      merged[field] = existing[field];
+    }
+  }
+
+  return merged;
+}
+
+const DIFFICULTY_LEVELS = ['easy', 'medium', 'hard'];
+
+function randomDifficulty() {
+  return DIFFICULTY_LEVELS[Math.floor(Math.random() * DIFFICULTY_LEVELS.length)];
+}
+
+function normalizeDifficulty(value) {
+  const difficulty = String(value || '').trim().toLowerCase();
+  return DIFFICULTY_LEVELS.includes(difficulty) ? difficulty : randomDifficulty();
+}
+
+function localizedText(block, decodeHtml) {
+  const value = block?.value || '';
+  const comp = block?.comp || '';
+  const text = value && comp ? `${value} ${comp}` : (value || comp || '');
+  const decoded = decodeHtml(text);
+  return decoded.trim() ? decoded : null;
+}
+
+function hindiFieldsFromTestbook(question, decodeHtml) {
+  const hn = question?.hn;
+  const option = (index) => {
+    const decoded = decodeHtml(hn?.options?.[index]?.value || '');
+    return decoded.trim() ? decoded : null;
+  };
+  const solution = decodeHtml(question?.sol?.hn?.value || '');
+  return {
+    lang_hi_question_text: localizedText(hn, decodeHtml),
+    lang_hi_options_a: option(0),
+    lang_hi_options_b: option(1),
+    lang_hi_options_c: option(2),
+    lang_hi_options_d: option(3),
+    lang_hi_solutiontext: solution.trim() ? solution : null,
+  };
+}
+
 // Transform questions data to match our schema
 function transformQuestionsData(data) {
   console.log('Transforming data:', JSON.stringify(data, null, 2));
   const transformed = [];
   
-  // Helper function to transform fields to lowercase, hyphenated format
-  const transformField = (value) => {
-    if (!value) return '';
-    return value
-      .replace(/[()\[\]{}]/g, '') // Remove brackets: (), [], {}
-      .replace(/[^\w\s-]/g, '') // Remove special characters except letters, numbers, spaces, hyphens
-      .replace(/\s+/g, '-') // Replace spaces with hyphens
-      .toLowerCase() // Convert to lowercase
-      .replace(/-+/g, '-') // Replace multiple consecutive hyphens with single hyphen
-      .replace(/^-|-$/g, ''); // Remove leading/trailing hyphens
-  };
-
-  // Helper function to transform category field to uppercase, hyphenated format
-  const transformCategoryField = (value) => {
-    if (!value) return '';
-    return value
-      .replace(/[()\[\]{}]/g, '') // Remove brackets: (), [], {}
-      .replace(/[^\w\s-]/g, '') // Remove special characters except letters, numbers, spaces, hyphens
-      .replace(/\s+/g, '-') // Replace spaces with hyphens
-      .toUpperCase() // Convert to uppercase
-      .replace(/-+/g, '-') // Replace multiple consecutive hyphens with single hyphen
-      .replace(/^-|-$/g, ''); // Remove leading/trailing hyphens
-  };
+  const transformField = (value) => slugifyExamField(value);
+  const transformCategoryField = (value) => slugifyExamCategory(value);
 
   // Helper function to decode HTML entities
   const decodeHtml = (html) => {
@@ -277,13 +406,15 @@ function transformQuestionsData(data) {
     data.forEach(q => {
       if (q._id) {
 
+        const taxonomy = taxonomyFromTestbook(q, null, q.subject || q.globalConcept?.[0]?.s?.title);
         transformed.push({
           _id: q._id,
-          topic: transformField(q.topic || q.globalConcept?.[0]?.t?.title || ''),
-                     category: transformCategoryField(q.course || q.category || ''),
-          difficulty: q.difficulty || 'medium',
+          topic: taxonomy.topic || transformField(q.topic || ''),
+          chapter: taxonomy.chapter,
+          category: transformCategoryField(q.course || q.category || ''),
+          difficulty: normalizeDifficulty(q.difficulty),
           year: transformField(q.title || q.year || ''),
-          subject: q.globalConcept?.[0]?.c?.title || q.subject || '',
+          subject: taxonomy.subject,
           question: decodeHtml((() => {
             const value = q.en?.value || '';
             const comp = q.en?.comp || '';
@@ -301,13 +432,9 @@ function transformQuestionsData(data) {
           questionCode: q.questionCode || null,
           questionImage: q.questionImage || null,
           solutiontext: decodeHtml(q.sol?.en?.value || q.solutiontext || ''),
+          ...hindiFieldsFromTestbook(q, decodeHtml),
           topicList: q.topicList || null,
-          topic_list: q.globalConcept?.[0] ? [
-            q.globalConcept[0].s?.title || 'Home',
-            q.globalConcept[0].c?.title || '',
-            q.globalConcept[0].t?.title || '',
-            q.globalConcept[0].st?.title || ''
-          ].filter(Boolean) : null
+          topic_list: taxonomy.topic_list
         });
       }
     });
@@ -321,13 +448,15 @@ function transformQuestionsData(data) {
           console.log(`Question ${qIndex}:`, q._id, q.en?.value?.substring(0, 50) + '...');
           if (q._id) {
 
+            const taxonomy = taxonomyFromTestbook(q, null, section.title);
             transformed.push({
               _id: q._id,
-              topic: transformField(q.topic || section.title || ''),
+              topic: taxonomy.topic,
+              chapter: taxonomy.chapter,
               category: transformCategoryField(data.course || data.category || ''),
-              difficulty: q.difficulty || 'medium',
+              difficulty: normalizeDifficulty(q.difficulty),
               year: transformField(data.title || data.year || ''),
-              subject: section.title || q.subject || '',
+              subject: taxonomy.subject,
               question: decodeHtml((() => {
                 const value = q.en?.value || '';
                 const comp = q.en?.comp || '';
@@ -345,8 +474,9 @@ function transformQuestionsData(data) {
               questionCode: q.questionCode || null,
               questionImage: q.questionImage || null,
               solutiontext: decodeHtml(q.sol?.en?.value || q.solutiontext || ''),
+              ...hindiFieldsFromTestbook(q, decodeHtml),
               topicList: q.topicList || null,
-              topic_list: [section.title, q.topic].filter(Boolean)
+              topic_list: taxonomy.topic_list || [section.title].filter(Boolean)
             });
           }
         });
@@ -355,13 +485,15 @@ function transformQuestionsData(data) {
   } else if (data._id) {
     // Single question object
 
+    const taxonomy = taxonomyFromTestbook(data, null, data.subject || data.globalConcept?.[0]?.s?.title);
     transformed.push({
       _id: data._id,
-      topic: transformField(data.topic || data.globalConcept?.[0]?.t?.title || ''),
+      topic: taxonomy.topic || transformField(data.topic || ''),
+      chapter: taxonomy.chapter,
       category: transformCategoryField(data.course || data.category || ''),
-      difficulty: data.difficulty || 'medium',
+      difficulty: normalizeDifficulty(data.difficulty),
       year: transformField(data.title || data.year || ''),
-      subject: data.globalConcept?.[0]?.c?.title || data.subject || '',
+      subject: taxonomy.subject,
       question: decodeHtml((() => {
         const value = data.en?.value || '';
         const comp = data.en?.comp || '';
@@ -379,13 +511,9 @@ function transformQuestionsData(data) {
       questionCode: data.questionCode || null,
       questionImage: data.questionImage || null,
       solutiontext: decodeHtml(data.sol?.en?.value || data.solutiontext || ''),
+      ...hindiFieldsFromTestbook(data, decodeHtml),
       topicList: data.topicList || null,
-      topic_list: data.globalConcept?.[0] ? [
-        data.globalConcept[0].s?.title || 'Home',
-        data.globalConcept[0].c?.title || '',
-        data.globalConcept[0].t?.title || '',
-        data.globalConcept[0].st?.title || ''
-      ].filter(Boolean) : null
+      topic_list: taxonomy.topic_list
     });
   }
 

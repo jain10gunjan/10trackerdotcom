@@ -3,6 +3,7 @@
 import Image from 'next/image';
 import Link from 'next/link';
 import { Flame, Coins, Infinity, ChevronRight } from 'lucide-react';
+import { useCredits } from '@/context/CreditsContext';
 
 function initials(name, email) {
   const n = String(name || '').trim();
@@ -23,6 +24,8 @@ export default function DashboardMobileHeader({
   unlimited,
   loading = false,
 }) {
+  const { freeCreditsEnabled } = useCredits();
+  const creditLabel = freeCreditsEnabled ? 'free questions' : 'credits';
   const displayName =
     profile?.displayName ||
     user?.name ||
@@ -87,7 +90,7 @@ export default function DashboardMobileHeader({
               <Coins className="h-3.5 w-3.5 shrink-0 text-amber-600" />
             )}
             <span className="truncate">
-              {unlimited ? 'Unlimited' : credits != null ? `${credits} credits` : '—'}
+              {unlimited ? 'Unlimited' : credits != null ? `${credits} ${creditLabel}` : '—'}
             </span>
           </span>
         </div>

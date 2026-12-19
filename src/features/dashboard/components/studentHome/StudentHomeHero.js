@@ -25,7 +25,7 @@ export function ExamSwitcher({ exams, activeSlug, onChange, disabled }) {
 
   return (
     <div
-      className="flex max-w-full flex-wrap gap-1.5"
+      className="-mx-1 flex max-w-full gap-1.5 overflow-x-auto px-1 pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
       role="tablist"
       aria-label="Exam you are studying"
     >
@@ -39,7 +39,7 @@ export function ExamSwitcher({ exams, activeSlug, onChange, disabled }) {
             aria-selected={active}
             disabled={disabled || active}
             onClick={() => onChange(exam.slug)}
-            className={`min-h-10 max-w-full rounded-full px-3.5 text-left text-xs font-semibold leading-snug transition-all duration-200 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#3F5EB9] sm:text-sm ${
+            className={`min-h-10 shrink-0 rounded-full px-3.5 text-left text-xs font-semibold leading-snug transition-all duration-200 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#3F5EB9] sm:text-sm ${
               active
                 ? 'bg-neutral-900 text-white shadow-sm'
                 : 'border border-neutral-200 bg-white text-neutral-800 hover:border-[#3F5EB9]/35 hover:bg-[#E8EDF8]/70 disabled:opacity-50'
@@ -121,7 +121,7 @@ export default function StudentHomeHero({
         <HeroSkeleton />
       ) : (
         <div className="grid grid-cols-1 items-center gap-7 md:grid-cols-12 md:gap-8">
-          <div className="flex flex-col items-center text-center md:col-span-5 md:items-start md:text-left">
+          <div className="flex flex-col items-start text-left md:col-span-5">
             <motion.span
               {...enter(0)}
               className="inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-[11px] font-semibold"
@@ -137,16 +137,16 @@ export default function StudentHomeHero({
             </motion.span>
 
             {!limitedMode ? (
-              <motion.div {...enter(0.06)} className="mt-4">
+              <motion.div {...enter(0.06)} className="mt-3 w-full sm:mt-4">
                 <p
                   className="text-[11px] font-semibold uppercase tracking-[0.16em]"
                   style={{ color: STUDENT_BRAND.blue }}
                 >
                   Studying
                 </p>
-                <h1 className="mt-2 text-2xl font-bold leading-tight tracking-tight text-neutral-950 sm:text-3xl">
+                <h1 className="mt-1.5 text-2xl font-bold leading-tight tracking-tight text-neutral-950 sm:mt-2 sm:text-3xl">
                   <span className="block">{examName || 'Choose an exam'}</span>
-                  <span className="mt-1 block text-lg font-semibold sm:text-2xl">
+                  <span className="mt-1.5 block text-base font-semibold leading-snug sm:mt-1 sm:text-2xl">
                     <RotatingPersonalHook hooks={hooks} animate={animate} />
                   </span>
                   {switchingExam ? (
@@ -155,7 +155,7 @@ export default function StudentHomeHero({
                 </h1>
               </motion.div>
             ) : (
-              <motion.div {...enter(0.06)} className="mt-4">
+              <motion.div {...enter(0.06)} className="mt-3 w-full sm:mt-4">
                 <h1 className="text-2xl font-bold tracking-tight text-neutral-950 sm:text-3xl">
                   Finish your profile
                 </h1>
@@ -166,7 +166,7 @@ export default function StudentHomeHero({
             )}
 
             {showExamSwitcher ? (
-              <motion.div {...enter(0.1)} className="mt-4">
+              <motion.div {...enter(0.1)} className="mt-3 w-full sm:mt-4">
                 <ExamSwitcher
                   exams={examsPreparing}
                   activeSlug={examSlug}

@@ -186,6 +186,33 @@ export function mapClerkUser(cu, { usageByKey, walletsByEmail }) {
   };
 }
 
+/** Page through a table so we do not stop at PostgREST’s default 1000-row cap. */
+async function fetchAllRows(supabase, table, select, pageSize = 1000) {
+  const rows = [];
+  let from = 0;
+
+  for (;;) {
+    const { data, error } = await supabase
+      .from(table)
+      .select(select)
+      .range(from, from + pageSize - 1);
+
+    if (error) {
+      if (error.code !== '42P01') {
+        console.error(`fetchAllRows ${table}`, error.message || error);
+      }
+      break;
+    }
+
+    const batch = data || [];
+    rows.push(...batch);
+    if (batch.length < pageSize) break;
+    from += pageSize;
+  }
+
+  return rows;
+}
+
 /**
  * Google / NextAuth users discovered from Supabase activity (excludes Clerk emails).
  */
@@ -229,11 +256,19 @@ export async function fetchOauthUsers(supabase, { clerkEmailSet, usageByKey, wal
     oauthByEmail.set(email, existing);
   };
 
-  const [profilesRes, walletRes, attemptsRes] = await Promise.all([
-    supabase
-      .from('user_profiles')
-      .select('user_email, email, display_name, first_name, last_name, avatar_url, created_at, updated_at'),
-    supabase.from('user_wallet').select('user_email, credits_balance, signup_bonus_granted, created_at, updated_at'),
+  // user_profiles has user_email only (no email column). Selecting email
+  // returned 42703 and this block skipped every profile — new Google signups vanished.
+  const [profileRows, walletRows, attemptsRes] = await Promise.all([
+    fetchAllRows(
+      supabase,
+      'user_profiles',
+      'user_email, display_name, first_name, last_name, avatar_url, created_at, updated_at'
+    ),
+    fetchAllRows(
+      supabase,
+      'user_wallet',
+      'user_email, credits_balance, signup_bonus_granted, created_at, updated_at'
+    ),
     supabase
       .from('user_test_attempts')
       .select('user_email, started_at, created_at')
@@ -241,38 +276,34 @@ export async function fetchOauthUsers(supabase, { clerkEmailSet, usageByKey, wal
       .limit(5000),
   ]);
 
-  if (profilesRes.error?.code !== '42P01' && !profilesRes.error) {
-    for (const row of profilesRes.data || []) {
-      const email = row.user_email || row.email;
-      const name =
-        row.display_name ||
-        `${row.first_name || ''} ${row.last_name || ''}`.trim() ||
-        undefined;
-      touch(email, {
-        name,
-        imageUrl: row.avatar_url || null,
-        createdAt: row.created_at || null,
-        lastActivityAt: row.updated_at || row.created_at || null,
-        hasProfile: true,
-        activitySource: 'profile',
-      });
-    }
+  for (const row of profileRows) {
+    const email = row.user_email;
+    const name =
+      row.display_name ||
+      `${row.first_name || ''} ${row.last_name || ''}`.trim() ||
+      undefined;
+    touch(email, {
+      name,
+      imageUrl: row.avatar_url || null,
+      createdAt: row.created_at || null,
+      lastActivityAt: row.updated_at || row.created_at || null,
+      hasProfile: true,
+      activitySource: 'profile',
+    });
   }
 
-  if (walletRes.error?.code !== '42P01' && !walletRes.error) {
-    for (const row of walletRes.data || []) {
-      touch(row.user_email, {
-        createdAt: row.created_at || null,
-        lastActivityAt: row.updated_at || row.created_at || null,
-        activitySource: 'wallet',
-      });
-      const email = normalizeEmail(row.user_email);
-      if (email && oauthByEmail.has(email)) {
-        oauthByEmail.get(email).wallet = {
-          credits: row.credits_balance ?? 0,
-          signupBonusGranted: Boolean(row.signup_bonus_granted),
-        };
-      }
+  for (const row of walletRows) {
+    touch(row.user_email, {
+      createdAt: row.created_at || null,
+      lastActivityAt: row.updated_at || row.created_at || null,
+      activitySource: 'wallet',
+    });
+    const email = normalizeEmail(row.user_email);
+    if (email && oauthByEmail.has(email)) {
+      oauthByEmail.get(email).wallet = {
+        credits: row.credits_balance ?? 0,
+        signupBonusGranted: Boolean(row.signup_bonus_granted),
+      };
     }
   }
 
@@ -283,6 +314,8 @@ export async function fetchOauthUsers(supabase, { clerkEmailSet, usageByKey, wal
         activitySource: 'mock_test',
       });
     }
+  } else if (attemptsRes.error && attemptsRes.error.code !== '42P01') {
+    console.error('fetchOauthUsers attempts', attemptsRes.error.message || attemptsRes.error);
   }
 
   // Emails with practice progress but no profile/wallet row yet

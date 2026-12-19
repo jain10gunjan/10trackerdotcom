@@ -9,6 +9,8 @@ import {
   homeEyebrow,
   homePrimaryBtn,
 } from '@/features/dashboard/lib/studentHomeBrand';
+import { dayPassCta, offerLine } from '@/features/credits/lib/signupOffer';
+import { useOfferConfig } from '@/features/credits/lib/useOfferConfig';
 
 export function formatShortDate(isoDate) {
   if (!isoDate) return null;
@@ -30,7 +32,15 @@ function SoftFill({ className = '' }) {
   );
 }
 
-export function PlanStatusCard({ unlimited, subscription, credits, walletReady }) {
+export function PlanStatusCard({
+  unlimited,
+  subscription,
+  credits,
+  walletReady,
+  freeCreditsEnabled = true,
+  signupBonus,
+}) {
+  const offer = useOfferConfig();
   if (!walletReady) return <SoftFill />;
 
   if (unlimited) {
@@ -81,7 +91,7 @@ export function PlanStatusCard({ unlimited, subscription, credits, walletReady }
 
   return (
     <div className={`${homeCard} flex h-full flex-col p-4 sm:p-5`}>
-      <p className={homeEyebrow}>Credits</p>
+      <p className={homeEyebrow}>{freeCreditsEnabled ? 'Free questions' : 'Credits'}</p>
       <div className="mt-3 flex items-center gap-3">
         <span
           className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl"
@@ -93,14 +103,19 @@ export function PlanStatusCard({ unlimited, subscription, credits, walletReady }
           <p className="text-lg font-semibold tabular-nums text-[#0a0a0a]">
             {(credits ?? 0).toLocaleString()}
           </p>
-          <p className="text-sm text-neutral-600">credits left on the free plan</p>
+          <p className="text-sm text-neutral-600">
+            {freeCreditsEnabled ? 'free questions left' : 'credits left'}
+          </p>
         </div>
       </div>
       <p className="mt-3 text-sm leading-relaxed text-neutral-600">
-        Premium removes the credit limit and keeps every mock open.
+        {offerLine(offer)}
       </p>
-      <Link href="/pricing" className={`${homePrimaryBtn} mt-auto w-full pt-4 sm:w-auto`}>
-        See premium
+      <Link
+        href="/pricing"
+        className={`${homePrimaryBtn} mt-auto w-full whitespace-normal text-center leading-snug sm:w-auto`}
+      >
+        {dayPassCta(offer.dayPassPriceInr)}
       </Link>
     </div>
   );

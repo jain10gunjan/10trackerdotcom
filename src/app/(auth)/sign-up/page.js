@@ -9,6 +9,7 @@ import GoogleAuthButton from '@/features/auth/components/GoogleAuthButton';
 import AuthTrustFooter from '@/features/auth/components/AuthTrustFooter';
 import AuthRedirectingState from '@/features/auth/components/AuthRedirectingState';
 import { useGoogleAuthPage } from '@/features/auth/components/useGoogleAuthPage';
+import OfferLineText from '@/features/credits/components/OfferLineText';
 
 export default function SignUpPage() {
   const { isLoading, isRedirecting, error, redirectHint, handleGoogleAuth, alternateHref } =
@@ -36,7 +37,7 @@ export default function SignUpPage() {
             <p className="mt-2 text-sm text-emerald-700 font-medium">{redirectHint}</p>
           ) : (
             <p className="mt-2 text-sm text-neutral-500">
-              Free to start · One click with Google
+              <OfferLineText /> One click with Google.
             </p>
           )}
         </div>

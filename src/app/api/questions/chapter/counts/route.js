@@ -22,6 +22,7 @@ export async function GET(request) {
     const chapter = sanitizePracticeParam(searchParams.get('chapter'));
     const subject = sanitizePracticeParam(searchParams.get('subject'));
     const topic = String(searchParams.get('topic') || '').trim() || null;
+    const year = String(searchParams.get('year') || '').trim() || null;
 
     if (!category || !chapter) {
       return NextResponse.json(
@@ -30,7 +31,7 @@ export async function GET(request) {
       );
     }
 
-    const result = await fetchChapterCountsServer(category, chapter, subject, topic);
+    const result = await fetchChapterCountsServer(category, chapter, subject, topic, year);
     return NextResponse.json(result, { status: 200, headers: CACHE_HEADERS });
   } catch (error) {
     console.error('Chapter counts API error:', error);

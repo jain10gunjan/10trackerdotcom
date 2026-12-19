@@ -6,10 +6,11 @@ import AuthBrandMark from '@/features/auth/components/AuthBrandMark';
 import AuthBenefitStrip from '@/features/auth/components/AuthBenefitStrip';
 import GoogleAuthButton from '@/features/auth/components/GoogleAuthButton';
 import AuthTrustFooter from '@/features/auth/components/AuthTrustFooter';
+import OfferLineText from '@/features/credits/components/OfferLineText';
 
 const DEFAULT_CONTEXT = {
   title: 'Sign in to continue',
-  subtitle: 'Save your progress and pick up where you left off.',
+  subtitle: null,
   showBenefits: true,
   allowGuestContinue: false,
 };
@@ -121,7 +122,15 @@ export default function AuthModal({
             <h2 id="auth-modal-title" className="text-xl sm:text-2xl font-bold text-neutral-900 tracking-tight">
               {ctx.title}
             </h2>
-            <p className="mt-2 text-sm text-neutral-500 leading-relaxed">{ctx.subtitle}</p>
+            <p className="mt-2 text-sm text-neutral-500 leading-relaxed">
+              {ctx.subtitle ? (
+                ctx.subtitle
+              ) : (
+                <>
+                  <OfferLineText /> Save your progress and pick up where you left off.
+                </>
+              )}
+            </p>
           </div>
 
           {ctx.showBenefits ? (

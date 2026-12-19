@@ -1,7 +1,6 @@
 'use client';
 
 import Link from 'next/link';
-import { useEffect, useState } from 'react';
 import {
   ArrowRight,
   BadgeCheck,
@@ -19,6 +18,9 @@ import SellerDetailsFooter from '@/features/credits/components/SellerDetailsFoot
 import { SHOW_ROADMAPS } from '@/lib/siteNav';
 import RoadmapsDisclaimerBanner from '@/features/roadmaps/components/RoadmapsDisclaimerBanner';
 import { SUBSCRIPTION_PLANS } from '@/features/credits/lib/constants';
+import { offerLine } from '@/features/credits/lib/signupOffer';
+import { useCheckoutTerms } from '@/features/credits/lib/useCheckoutTerms';
+import { useOfferConfig } from '@/features/credits/lib/useOfferConfig';
 
 function Pill({ children }) {
   return (
@@ -32,19 +34,9 @@ function Pill({ children }) {
 export default function PricingPage({ initialRoadmaps = [], subscribed = false }) {
   const { isAuthenticated } = useAuth();
   const { credits, unlimited, subscription, planList, plans } = useCredits();
-  const [termsAccepted, setTermsAccepted] = useState(false);
-  const [termsVersion, setTermsVersion] = useState('');
-
-  useEffect(() => {
-    fetch('/api/billing/legal')
-      .then((r) => r.json())
-      .then((data) => {
-        if (data.success && data.termsVersion) {
-          setTermsVersion(data.termsVersion);
-        }
-      })
-      .catch(() => {});
-  }, []);
+  const { termsAccepted, setTermsAccepted, termsVersion } = useCheckoutTerms();
+  const offer = useOfferConfig();
+  const line = offer.ready ? offerLine(offer) : 'Loading the current offer…';
 
   const displayPlans = (planList || Object.values(plans || SUBSCRIPTION_PLANS)).filter(
     (p) => p.isActive !== false
@@ -67,8 +59,7 @@ export default function PricingPage({ initialRoadmaps = [], subscribed = false }
                 Practice plans
               </h1>
               <p className="mt-3 text-base sm:text-lg text-neutral-600 max-w-2xl leading-relaxed">
-                OG Trackers are free. Practice and mock tests need a plan. AI playlist builder is
-                included on the 3-month and 6-month plans (not the 24-hour pass).
+                {line} The AI playlist builder is included on the 3-month and 6-month plans.
               </p>
 
               {isAuthenticated && (
@@ -87,7 +78,7 @@ export default function PricingPage({ initialRoadmaps = [], subscribed = false }
                   ) : (
                     <span className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full text-sm bg-white text-neutral-800 border border-neutral-200">
                       <Coins className="w-4 h-4 text-amber-600" />
-                      {credits} credits left
+                      {credits} free questions left
                     </span>
                   )}
                 </div>
@@ -175,8 +166,8 @@ export default function PricingPage({ initialRoadmaps = [], subscribed = false }
           </div>
 
           {!termsAccepted && displayPlans.length > 0 ? (
-            <p className="mt-4 text-center text-xs text-neutral-400">
-              Accept the terms above to enable checkout.
+            <p className="mt-4 text-center text-xs text-neutral-500">
+              Tick the terms box, then choose a plan. The buttons stay on so you can start checkout.
             </p>
           ) : null}
         </div>

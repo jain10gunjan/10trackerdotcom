@@ -33,6 +33,7 @@ import {
   CODE_PRE_REGEX,
   extractLanguageFromPre,
 } from "@/features/practice/components/questionCard/htmlUtils";
+import { localizeQuestionForDisplay } from "@/features/practice/lib/questionLanguage";
 
 // Supabase client (browser)
 const supabase = createClient(
@@ -205,10 +206,14 @@ const renderHtmlWithCodeBlocks = (html, isUpscPrelims) => {
 };
 
 // Memoized QuestionCard component
-const QuestionCard = memo(({ question, category, index, onAnswer, onSkip, questionId: questionIdProp, isCompleted, isCorrect, onReport, onEdit, isEditing, onStartEditing, isAdmin, quizLayout = false, embedded = false, creditsLocked = false, onRequireCredits, requireAuth = false, onRequireAuth, flagged = false, onToggleFlag, hideSolution = false, skipMathJaxContext = false }) => {
+const QuestionCard = memo(({ question, category, index, lang = 'en', onAnswer, onSkip, questionId: questionIdProp, isCompleted, isCorrect, onReport, onEdit, isEditing, onStartEditing, isAdmin, quizLayout = false, embedded = false, creditsLocked = false, onRequireCredits, requireAuth = false, onRequireAuth, flagged = false, onToggleFlag, hideSolution = false, skipMathJaxContext = false }) => {
   const richLayout = quizLayout || embedded;
   const { user } = useAuth();
   const questionId = questionIdProp ?? question._id ?? question.id;
+  const displayQuestion = useMemo(
+    () => localizeQuestionForDisplay(question, lang),
+    [question, lang]
+  );
   // When questionId prop is passed, call onAnswer(questionId, isCorrect); otherwise onAnswer(isCorrect) for backward compat
   const reportAnswer = useCallback((isCorrect) => {
     if (questionIdProp !== undefined && questionId != null) {
@@ -244,6 +249,12 @@ const QuestionCard = memo(({ question, category, index, onAnswer, onSkip, questi
       correct_option: question.correct_option,
       solution: question.solution,
       solutiontext: question.solutiontext,
+      lang_hi_question_text: question.lang_hi_question_text || '',
+      lang_hi_options_a: question.lang_hi_options_a || '',
+      lang_hi_options_b: question.lang_hi_options_b || '',
+      lang_hi_options_c: question.lang_hi_options_c || '',
+      lang_hi_options_d: question.lang_hi_options_d || '',
+      lang_hi_solutiontext: question.lang_hi_solutiontext || '',
       difficulty: question.difficulty,
     },
     isSaving: false,
@@ -281,6 +292,12 @@ const QuestionCard = memo(({ question, category, index, onAnswer, onSkip, questi
         correct_option: question.correct_option,
         solution: question.solution,
         solutiontext: question.solutiontext,
+        lang_hi_question_text: question.lang_hi_question_text || '',
+        lang_hi_options_a: question.lang_hi_options_a || '',
+        lang_hi_options_b: question.lang_hi_options_b || '',
+        lang_hi_options_c: question.lang_hi_options_c || '',
+        lang_hi_options_d: question.lang_hi_options_d || '',
+        lang_hi_solutiontext: question.lang_hi_solutiontext || '',
         difficulty: question.difficulty,
       },
     }));
@@ -295,6 +312,12 @@ const QuestionCard = memo(({ question, category, index, onAnswer, onSkip, questi
     question.correct_option,
     question.solution,
     question.solutiontext,
+    question.lang_hi_question_text,
+    question.lang_hi_options_a,
+    question.lang_hi_options_b,
+    question.lang_hi_options_c,
+    question.lang_hi_options_d,
+    question.lang_hi_solutiontext,
     question.difficulty,
   ]);
 
@@ -526,6 +549,12 @@ const QuestionCard = memo(({ question, category, index, onAnswer, onSkip, questi
           correct_option,
           solution: state.editData.solution || null,
           solutiontext: state.editData.solutiontext || null,
+          lang_hi_question_text: state.editData.lang_hi_question_text || null,
+          lang_hi_options_a: state.editData.lang_hi_options_a || null,
+          lang_hi_options_b: state.editData.lang_hi_options_b || null,
+          lang_hi_options_c: state.editData.lang_hi_options_c || null,
+          lang_hi_options_d: state.editData.lang_hi_options_d || null,
+          lang_hi_solutiontext: state.editData.lang_hi_solutiontext || null,
           difficulty: state.editData.difficulty || "easy",
         })
         .eq("_id", question._id);
@@ -678,7 +707,7 @@ const QuestionCard = memo(({ question, category, index, onAnswer, onSkip, questi
                   type="button"
                   onClick={() => {
                     if (onEdit) {
-                      onEdit(questionData);
+                      onEdit(question);
                       return;
                     }
                     onStartEditing?.();
@@ -706,12 +735,22 @@ const QuestionCard = memo(({ question, category, index, onAnswer, onSkip, questi
         </div>
         <div className={`overflow-x-auto ${embedded ? "p-4 sm:p-6" : quizLayout ? "p-4 sm:p-6 md:p-8" : "p-4"}`}>
           {isEditing && isAdmin ? (
-            <textarea
-              value={state.editData.question}
-              onChange={(e) => setState((prev) => ({ ...prev, editData: { ...prev.editData, question: e.target.value } }))}
-              className="w-full p-3 border-2 border-gray-200 rounded-lg focus:ring-2 focus:ring-gray-300/30 focus:border-gray-400 bg-gray-50/50"
-              rows={3}
-            />
+            <div className="space-y-3">
+              <textarea
+                value={state.editData.question}
+                onChange={(e) => setState((prev) => ({ ...prev, editData: { ...prev.editData, question: e.target.value } }))}
+                className="w-full p-3 border-2 border-gray-200 rounded-lg focus:ring-2 focus:ring-gray-300/30 focus:border-gray-400 bg-gray-50/50"
+                rows={3}
+                placeholder="English question"
+              />
+              <textarea
+                value={state.editData.lang_hi_question_text || ''}
+                onChange={(e) => setState((prev) => ({ ...prev, editData: { ...prev.editData, lang_hi_question_text: e.target.value } }))}
+                className="w-full p-3 border-2 border-gray-200 rounded-lg focus:ring-2 focus:ring-gray-300/30 focus:border-gray-400 bg-gray-50/50"
+                rows={3}
+                placeholder="Hindi question"
+              />
+            </div>
           ) : isLinkedSet ? (
             <LinkedQuestionSetView
               linkedSet={linkedSet}
@@ -830,12 +869,22 @@ const QuestionCard = memo(({ question, category, index, onAnswer, onSkip, questi
                     return (
                   <div key={opt}>
                     {isEditing && isAdmin ? (
-                      <textarea
-                        value={state.editData[`options_${opt}`]}
-                        onChange={(e) => setState((prev) => ({ ...prev, editData: { ...prev.editData, [`options_${opt}`]: e.target.value } }))}
-                        className="w-full p-2 border-2 border-gray-200 rounded-lg focus:ring-2 focus:ring-gray-300/30 focus:border-gray-400 bg-gray-50/50"
-                        rows={2}
-                      />
+                      <div className="space-y-2">
+                        <textarea
+                          value={state.editData[`options_${opt}`]}
+                          onChange={(e) => setState((prev) => ({ ...prev, editData: { ...prev.editData, [`options_${opt}`]: e.target.value } }))}
+                          className="w-full p-2 border-2 border-gray-200 rounded-lg focus:ring-2 focus:ring-gray-300/30 focus:border-gray-400 bg-gray-50/50"
+                          rows={2}
+                          placeholder={`Option ${opt} (EN)`}
+                        />
+                        <textarea
+                          value={state.editData[`lang_hi_options_${opt.toLowerCase()}`] || ''}
+                          onChange={(e) => setState((prev) => ({ ...prev, editData: { ...prev.editData, [`lang_hi_options_${opt.toLowerCase()}`]: e.target.value } }))}
+                          className="w-full p-2 border-2 border-gray-200 rounded-lg focus:ring-2 focus:ring-gray-300/30 focus:border-gray-400 bg-gray-50/50"
+                          rows={2}
+                          placeholder={`Option ${opt} (HI)`}
+                        />
+                      </div>
                     ) : (
                       <motion.button
                         initial={richLayout ? { opacity: 0, y: 6 } : { opacity: 0, x: -10 }}
@@ -949,6 +998,23 @@ const QuestionCard = memo(({ question, category, index, onAnswer, onSkip, questi
                 urlClassName="w-full p-2 border-2 border-gray-200 rounded-lg focus:ring-2 focus:ring-gray-300/30 focus:border-gray-400 text-sm"
                 textClassName="w-full p-2 border-2 border-gray-200 rounded-lg focus:ring-2 focus:ring-gray-300/30 focus:border-gray-400 font-mono text-xs"
               />
+              <div>
+                <label className="block text-xs font-semibold text-gray-700 mb-1 uppercase">
+                  Hindi solution
+                </label>
+                <textarea
+                  value={state.editData.lang_hi_solutiontext || ""}
+                  onChange={(e) =>
+                    setState((prev) => ({
+                      ...prev,
+                      editData: { ...prev.editData, lang_hi_solutiontext: e.target.value },
+                    }))
+                  }
+                  className="w-full p-2 border-2 border-gray-200 rounded-lg focus:ring-2 focus:ring-gray-300/30 focus:border-gray-400"
+                  rows={3}
+                  placeholder="Hindi solution text"
+                />
+              </div>
               <button
                 onClick={handleSaveEdit}
                 disabled={state.isSaving}
@@ -1201,7 +1267,7 @@ const QuestionCard = memo(({ question, category, index, onAnswer, onSkip, questi
 
   return (
     <div className={embedded ? "space-y-0" : quizLayout ? "space-y-4" : "space-y-4 mb-8"}>
-      {renderQuestionCard(question, index)}
+      {renderQuestionCard(displayQuestion, index)}
       {reportModal}
     </div>
   );

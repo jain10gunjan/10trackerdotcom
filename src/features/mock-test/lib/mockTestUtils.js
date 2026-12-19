@@ -586,3 +586,37 @@ export function isAllowedExternalApiUrl(urlString) {
     return false;
   }
 }
+
+/** Lowercase slug: drop special characters, join words with "-". */
+export function slugifyExamField(value) {
+  if (value == null) return '';
+  return String(value)
+    .replace(/&amp;/gi, ' ')
+    .replace(/[^a-zA-Z0-9\s-]/g, ' ')
+    .trim()
+    .replace(/[\s_]+/g, '-')
+    .toLowerCase()
+    .replace(/-+/g, '-')
+    .replace(/^-|-$/g, '');
+}
+
+/** Uppercase slug for exam category keys. */
+export function slugifyExamCategory(value) {
+  return slugifyExamField(value).toUpperCase();
+}
+
+/** Subject, chapter, and topic from a Testbook question and its solution. */
+export function taxonomyFromTestbook(question, solution, sectionTitle) {
+  const gc = solution?.globalConcept?.[0] || question?.globalConcept?.[0] || null;
+  const subjectSource = sectionTitle || question?.subject || gc?.s?.title || '';
+  const chapterSource = gc?.c?.title || question?.chapter || '';
+  const topicSource = gc?.t?.title || question?.topic || '';
+  return {
+    subject: slugifyExamField(subjectSource),
+    chapter: slugifyExamField(chapterSource),
+    topic: slugifyExamField(topicSource),
+    topic_list: gc
+      ? [gc.s?.title, gc.c?.title, gc.t?.title, gc.st?.title].filter(Boolean)
+      : question?.topic_list || null,
+  };
+}

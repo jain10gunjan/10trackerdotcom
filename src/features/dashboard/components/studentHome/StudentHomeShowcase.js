@@ -152,8 +152,11 @@ export function RotatingPersonalHook({ hooks, animate }) {
   }, [animate, hooks.length]);
 
   return (
-    <span className="relative inline-grid max-w-full overflow-hidden align-bottom text-left leading-[1.25]">
-      <span className="invisible col-start-1 row-start-1 whitespace-nowrap" aria-hidden>
+    <span className="relative inline-grid max-w-full justify-items-start overflow-hidden align-bottom leading-[1.25]">
+      <span
+        className="invisible col-start-1 row-start-1 max-w-full whitespace-normal break-words sm:whitespace-nowrap sm:break-normal"
+        aria-hidden
+      >
         {spacer}
       </span>
       <AnimatePresence mode="wait" initial={false}>
@@ -163,7 +166,7 @@ export function RotatingPersonalHook({ hooks, animate }) {
           animate={{ y: 0, opacity: 1 }}
           exit={animate ? { y: '-90%', opacity: 0 } : undefined}
           transition={{ duration: 0.32, ease: easeOut }}
-          className="col-start-1 row-start-1 whitespace-nowrap font-semibold"
+          className="col-start-1 row-start-1 max-w-full whitespace-normal break-words font-semibold sm:whitespace-nowrap sm:break-normal"
           style={{ color: STUDENT_BRAND.blue }}
         >
           {hooks[index]}

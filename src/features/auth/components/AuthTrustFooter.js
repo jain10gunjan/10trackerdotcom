@@ -2,8 +2,11 @@
 
 import Link from 'next/link';
 import { Shield, Lock } from 'lucide-react';
+import { useOfferConfig } from '@/features/credits/lib/useOfferConfig';
 
 export default function AuthTrustFooter({ compact = false }) {
+  const { signupBonus, dayPassPriceInr, freeCreditsEnabled } = useOfferConfig();
+
   if (compact) {
     return (
       <p className="text-center text-xs text-neutral-500 leading-relaxed">
@@ -29,9 +32,11 @@ export default function AuthTrustFooter({ compact = false }) {
         </span>
         <span className="inline-flex items-center gap-1.5">
           <Shield className="w-3.5 h-3.5 text-emerald-600" />
-          Free to start
+          {freeCreditsEnabled && signupBonus > 0
+            ? `${signupBonus} free questions`
+            : 'Practice with a plan'}
         </span>
-        <span>No credit card required</span>
+        <span>₹{dayPassPriceInr} for 24 hours</span>
       </div>
       <p className="text-center text-xs text-neutral-500 leading-relaxed">
         By continuing, you agree to our{' '}

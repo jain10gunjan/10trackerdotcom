@@ -33,6 +33,12 @@ export function canonicalizeQuestionRow(row) {
     'options_D',
     'solution',
     'solutiontext',
+    'lang_hi_question_text',
+    'lang_hi_options_a',
+    'lang_hi_options_b',
+    'lang_hi_options_c',
+    'lang_hi_options_d',
+    'lang_hi_solutiontext',
     'directionHTML',
     'questionextratext',
   ]) {

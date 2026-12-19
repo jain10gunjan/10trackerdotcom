@@ -25,6 +25,7 @@ export async function GET(request) {
     const chapter = sanitizePracticeParam(searchParams.get('chapter'));
     const subject = sanitizePracticeParam(searchParams.get('subject'));
     const topic = String(searchParams.get('topic') || '').trim() || null;
+    const year = String(searchParams.get('year') || '').trim() || null;
     const difficultyRaw = String(searchParams.get('difficulty') || '').toLowerCase();
     const difficulty = DIFFICULTIES.includes(difficultyRaw) ? difficultyRaw : null;
 
@@ -41,6 +42,7 @@ export async function GET(request) {
       subject,
       difficulty,
       topic,
+      year,
     });
     return NextResponse.json(result, { status: 200, headers: CACHE_HEADERS });
   } catch (error) {

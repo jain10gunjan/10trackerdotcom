@@ -75,6 +75,50 @@ export function parseDifficultyParam(searchParams) {
   return DIFFICULTIES.includes(d) ? d : null;
 }
 
+/** Exact examtracker.year value from ?year= (paper slug or calendar year). */
+export function parseYearParam(searchParamsOrValue) {
+  if (searchParamsOrValue == null) return null;
+  let raw = '';
+  if (typeof searchParamsOrValue === 'string' || typeof searchParamsOrValue === 'number') {
+    raw = String(searchParamsOrValue).trim();
+  } else if (typeof searchParamsOrValue.get === 'function') {
+    raw = String(searchParamsOrValue.get('year') ?? '').trim();
+  } else if (typeof searchParamsOrValue === 'object') {
+    raw = String(searchParamsOrValue.year ?? '').trim();
+  }
+  if (!raw || raw.length > 200) return null;
+  if (/[\u0000-\u001f\u007f<>`\\]/.test(raw)) return null;
+  return raw;
+}
+
+/**
+ * Short UI label for year / paper-slug values.
+ * e.g. ssc-cgl-2026-held-on-30-sep-2026-shift-3 → "30 Sep 2026 · Shift 3"
+ */
+export function formatYearFilterLabel(year) {
+  const raw = String(year ?? '').trim();
+  if (!raw) return '';
+  if (/^\d{4}$/.test(raw)) return raw;
+
+  const held = raw.match(/held-on-(.+)$/i);
+  if (held) {
+    let rest = held[1];
+    let shift = null;
+    const shiftMatch = rest.match(/-shift-(\d+)$/i);
+    if (shiftMatch) {
+      shift = shiftMatch[1];
+      rest = rest.slice(0, -shiftMatch[0].length);
+    }
+    const pretty = rest
+      .replace(/-/g, ' ')
+      .replace(/\b\w/g, (c) => c.toUpperCase());
+    return shift ? `${pretty} · Shift ${shift}` : pretty;
+  }
+
+  if (raw.length > 48) return `${raw.slice(0, 45)}…`;
+  return raw;
+}
+
 export function formatSlugTitle(slug) {
   if (!slug) return '';
   return String(slug)

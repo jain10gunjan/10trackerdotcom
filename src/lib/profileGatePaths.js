@@ -12,6 +12,8 @@ export const PROFILE_EXEMPT_PATHS = [
   '/profile',
   '/sign-in',
   '/sign-up',
+  '/pricing',
+  '/welcome',
   ...ONBOARDING_BROWSE_PATHS,
 ];
 

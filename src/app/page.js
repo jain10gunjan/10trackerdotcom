@@ -5,9 +5,9 @@ import { fetchRoadmapCatalog } from '@/features/roadmaps/lib/fetchRoadmapCatalog
 import { pickFeaturedRoadmaps } from '@/features/roadmaps/lib/roadmapCatalogUtils';
 import { SHOW_ROADMAPS } from '@/lib/siteNav';
 
-const homeTitle = '10Tracker - Exam Practice, Mocks & OG Trackers';
+const homeTitle = '10Tracker - Exam Practice & Mocks';
 const homeDescription =
-  'Practice topic-wise MCQs and timed mocks, then follow OG Tracker paths — free to start on 10Tracker.';
+  'Practice topic-wise MCQs and timed mocks for competitive exams on 10Tracker.';
 
 export const metadata = {
   title: { absolute: homeTitle },
@@ -22,7 +22,6 @@ export const metadata = {
     'competitive exams',
     'mock tests',
     'MCQ practice',
-    'OG Trackers',
   ],
   openGraph: {
     title: homeTitle,
@@ -34,7 +33,7 @@ export const metadata = {
         url: '/og-image.jpg',
         width: 1200,
         height: 630,
-        alt: '10Tracker - Exam Practice & OG Trackers',
+        alt: '10Tracker - Exam Practice & Mocks',
       },
     ],
   },

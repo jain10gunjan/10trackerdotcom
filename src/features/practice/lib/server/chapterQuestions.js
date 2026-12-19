@@ -21,11 +21,29 @@ function getSupabase() {
   );
 }
 
+const HINDI_SELECT =
+  'lang_hi_question_text, lang_hi_options_a, lang_hi_options_b, lang_hi_options_c, lang_hi_options_d, lang_hi_solutiontext';
+
 const QUESTION_SELECT =
-  '_id, question, options_A, options_B, options_C, options_D, correct_option, solution, solutiontext, difficulty, year, subject, chapter, topic, chapter_slug';
+  `_id, question, options_A, options_B, options_C, options_D, correct_option, solution, solutiontext, ${HINDI_SELECT}, difficulty, year, subject, chapter, topic, chapter_slug`;
 
 const QUESTION_SELECT_LEGACY =
+  `_id, question, options_A, options_B, options_C, options_D, correct_option, solution, solutiontext, ${HINDI_SELECT}, difficulty, year, subject, chapter, topic`;
+
+const QUESTION_SELECT_NO_HI =
+  '_id, question, options_A, options_B, options_C, options_D, correct_option, solution, solutiontext, difficulty, year, subject, chapter, topic, chapter_slug';
+
+const QUESTION_SELECT_LEGACY_NO_HI =
   '_id, question, options_A, options_B, options_C, options_D, correct_option, solution, solutiontext, difficulty, year, subject, chapter, topic';
+
+function isMissingHindiColumnError(error) {
+  const msg = String(error?.message || '');
+  return (
+    error?.code === '42703' ||
+    /lang_hi_/i.test(msg) ||
+    /column .* does not exist/i.test(msg)
+  );
+}
 
 function isMissingChapterSlugError(error) {
   const msg = String(error?.message || '');
@@ -128,7 +146,30 @@ function applyTopicFilter(query, topic) {
   return query.eq('topic', t);
 }
 
-async function headCount(supabase, scope, matchedChapter, difficulty, topic = null) {
+function applyYearFilter(query, year) {
+  const y = String(year || '').trim();
+  if (!y) return query;
+  return query.eq('year', y);
+}
+
+function normalizeYearFilter(year) {
+  const y = String(year || '').trim();
+  if (!y || y.length > 200) return null;
+  return y;
+}
+
+function sortYearValues(years) {
+  return [...years].sort((a, b) => {
+    const yearA = String(a).match(/\d{4}/);
+    const yearB = String(b).match(/\d{4}/);
+    if (yearA && yearB && yearA[0] !== yearB[0]) {
+      return parseInt(yearB[0], 10) - parseInt(yearA[0], 10);
+    }
+    return String(b).localeCompare(String(a));
+  });
+}
+
+async function headCount(supabase, scope, matchedChapter, difficulty, topic = null, year = null) {
   let q = supabase
     .from('examtracker')
     .select('_id', { count: 'exact', head: true })
@@ -138,6 +179,7 @@ async function headCount(supabase, scope, matchedChapter, difficulty, topic = nu
   q = applyChapterFilter(q, matchedChapter, scope.chapterCandidates);
   q = applySubjectFilter(q, scope.subjectCandidates);
   q = applyTopicFilter(q, topic);
+  q = applyYearFilter(q, year);
 
   if (difficulty && DIFFICULTIES.includes(difficulty)) {
     q = q.eq('difficulty', difficulty);
@@ -171,7 +213,13 @@ function emptyCounts(scope) {
   };
 }
 
-export async function fetchChapterCountsServer(category, chapter, subject, topic = null) {
+export async function fetchChapterCountsServer(
+  category,
+  chapter,
+  subject,
+  topic = null,
+  year = null
+) {
   const scope = parseChapterPracticeScope({ category, subject, chapter });
   if (!scope.ok) {
     logPracticeMetric('chapter_invalid_scope', { category, chapter, subject });
@@ -181,6 +229,7 @@ export async function fetchChapterCountsServer(category, chapter, subject, topic
   const supabase = getSupabase();
   const matchedChapter = await resolveMatchedChapter(supabase, scope);
   const topicFilter = String(topic || '').trim() || null;
+  const yearFilter = normalizeYearFilter(year);
 
   if (!matchedChapter) {
     logPracticeMetric('chapter_empty', {
@@ -188,15 +237,16 @@ export async function fetchChapterCountsServer(category, chapter, subject, topic
       chapter: scope.chapterRaw,
       subject: scope.subjectRaw,
       topic: topicFilter,
+      year: yearFilter,
     });
     return emptyCounts(scope);
   }
 
   const [easy, medium, hard, total] = await Promise.all([
-    headCount(supabase, scope, matchedChapter, 'easy', topicFilter),
-    headCount(supabase, scope, matchedChapter, 'medium', topicFilter),
-    headCount(supabase, scope, matchedChapter, 'hard', topicFilter),
-    headCount(supabase, scope, matchedChapter, null, topicFilter),
+    headCount(supabase, scope, matchedChapter, 'easy', topicFilter, yearFilter),
+    headCount(supabase, scope, matchedChapter, 'medium', topicFilter, yearFilter),
+    headCount(supabase, scope, matchedChapter, 'hard', topicFilter, yearFilter),
+    headCount(supabase, scope, matchedChapter, null, topicFilter, yearFilter),
   ]);
 
   return {
@@ -204,11 +254,65 @@ export async function fetchChapterCountsServer(category, chapter, subject, topic
     matchedSlug: scope.chapterSlug,
     matchedSubject: scope.subjectRaw,
     topic: topicFilter,
+    year: yearFilter,
     counts: { easy, medium, hard },
     total,
     easy,
     medium,
     hard,
+  };
+}
+
+/** Distinct year / paper values for chapter practice filter UI (not filtered by year). */
+export async function fetchChapterYearsServer(category, chapter, subject, topic = null) {
+  const scope = parseChapterPracticeScope({ category, subject, chapter });
+  if (!scope.ok) {
+    return { years: [], matchedChapter: null, topic: null };
+  }
+
+  const supabase = getSupabase();
+  const matchedChapter = await resolveMatchedChapter(supabase, scope);
+  const topicFilter = String(topic || '').trim() || null;
+
+  if (!matchedChapter) {
+    return {
+      years: [],
+      matchedChapter: null,
+      matchedSlug: scope.chapterSlug,
+      matchedSubject: scope.subjectRaw,
+      topic: topicFilter,
+    };
+  }
+
+  let query = supabase
+    .from('examtracker')
+    .select('year')
+    .eq('category', scope.categoryKey)
+    .not('year', 'is', null)
+    .limit(5000);
+
+  query = applyPublishedOnly(query);
+  query = applyChapterFilter(query, matchedChapter, scope.chapterCandidates);
+  query = applySubjectFilter(query, scope.subjectCandidates);
+  query = applyTopicFilter(query, topicFilter);
+
+  const { data, error } = await query;
+  if (error) throw error;
+
+  const unique = [
+    ...new Set(
+      (data ?? [])
+        .map((row) => (row?.year == null ? '' : String(row.year).trim()))
+        .filter(Boolean)
+    ),
+  ];
+
+  return {
+    years: sortYearValues(unique),
+    matchedChapter,
+    matchedSlug: scope.chapterSlug,
+    matchedSubject: scope.subjectRaw,
+    topic: topicFilter,
   };
 }
 
@@ -220,6 +324,7 @@ async function runChapterSelect({
   limit,
   selectCols,
   topic = null,
+  year = null,
 }) {
   const supabase = getSupabase();
   const offset = (page - 1) * limit;
@@ -235,6 +340,7 @@ async function runChapterSelect({
   query = applyChapterFilter(query, matchedChapter || scope.chapterRaw, scope.chapterCandidates);
   query = applySubjectFilter(query, scope.subjectCandidates);
   query = applyTopicFilter(query, topic);
+  query = applyYearFilter(query, year);
 
   if (difficulty && DIFFICULTIES.includes(difficulty)) {
     query = query.eq('difficulty', difficulty);
@@ -252,6 +358,7 @@ export async function fetchChapterQuestionsServer({
   limit = QUESTIONS_PER_PAGE,
   mirrorImages = false,
   topic = null,
+  year = null,
 }) {
   const scope = parseChapterPracticeScope({ category, subject, chapter });
   if (!scope.ok) {
@@ -273,27 +380,30 @@ export async function fetchChapterQuestionsServer({
   const safeLimit = Math.min(50, Math.max(1, Number(limit) || QUESTIONS_PER_PAGE));
   const matchedChapter = await resolveMatchedChapter(supabase, scope);
   const topicFilter = String(topic || '').trim() || null;
+  const yearFilter = normalizeYearFilter(year);
 
-  let { data, count, error } = await runChapterSelect({
-    scope,
-    matchedChapter,
-    difficulty,
-    page: safePage,
-    limit: safeLimit,
-    selectCols: QUESTION_SELECT,
-    topic: topicFilter,
-  });
-
-  if (error && isMissingChapterSlugError(error)) {
+  const selectAttempts = [
+    QUESTION_SELECT,
+    QUESTION_SELECT_LEGACY,
+    QUESTION_SELECT_NO_HI,
+    QUESTION_SELECT_LEGACY_NO_HI,
+  ];
+  let data = null;
+  let count = null;
+  let error = null;
+  for (const selectCols of selectAttempts) {
     ({ data, count, error } = await runChapterSelect({
       scope,
       matchedChapter,
       difficulty,
       page: safePage,
       limit: safeLimit,
-      selectCols: QUESTION_SELECT_LEGACY,
+      selectCols,
       topic: topicFilter,
+      year: yearFilter,
     }));
+    if (!error) break;
+    if (!isMissingChapterSlugError(error) && !isMissingHindiColumnError(error)) break;
   }
   if (error) throw error;
 
@@ -304,6 +414,7 @@ export async function fetchChapterQuestionsServer({
       chapter: scope.chapterRaw,
       subject: scope.subjectRaw,
       topic: topicFilter,
+      year: yearFilter,
       difficulty,
       page: safePage,
     });
@@ -320,6 +431,7 @@ export async function fetchChapterQuestionsServer({
     matchedSlug: scope.chapterSlug,
     matchedSubject: scope.subjectRaw,
     topic: topicFilter,
+    year: yearFilter,
   };
 }
 
@@ -329,6 +441,7 @@ export async function fetchChapterQuestionIdsServer({
   subject,
   difficulty,
   topic = null,
+  year = null,
 }) {
   const scope = parseChapterPracticeScope({ category, subject, chapter });
   if (!scope.ok) {
@@ -344,6 +457,7 @@ export async function fetchChapterQuestionIdsServer({
   const supabase = getSupabase();
   const matchedChapter = await resolveMatchedChapter(supabase, scope);
   const topicFilter = String(topic || '').trim() || null;
+  const yearFilter = normalizeYearFilter(year);
 
   const runIds = async (selectCols) => {
     let query = supabase
@@ -356,6 +470,7 @@ export async function fetchChapterQuestionIdsServer({
     query = applyChapterFilter(query, matchedChapter || scope.chapterRaw, scope.chapterCandidates);
     query = applySubjectFilter(query, scope.subjectCandidates);
     query = applyTopicFilter(query, topicFilter);
+    query = applyYearFilter(query, yearFilter);
 
     if (difficulty && DIFFICULTIES.includes(difficulty)) {
       query = query.eq('difficulty', difficulty);
@@ -376,6 +491,7 @@ export async function fetchChapterQuestionIdsServer({
     matchedSlug: scope.chapterSlug,
     matchedSubject: scope.subjectRaw,
     topic: topicFilter,
+    year: yearFilter,
   };
 }
 
@@ -388,13 +504,20 @@ export async function fetchChapterQuestionBodiesServer(ids) {
   const safeIds = unique.filter((id) => /^[a-zA-Z0-9_-]{1,64}$/.test(id)).slice(0, 20);
   if (!safeIds.length) return { questions: [] };
 
-  let { data, error } = await applyPublishedOnly(
-    supabase.from('examtracker').select(QUESTION_SELECT).in('_id', safeIds)
-  );
-  if (error && isMissingChapterSlugError(error)) {
+  const bodySelectAttempts = [
+    QUESTION_SELECT,
+    QUESTION_SELECT_LEGACY,
+    QUESTION_SELECT_NO_HI,
+    QUESTION_SELECT_LEGACY_NO_HI,
+  ];
+  let data = null;
+  let error = null;
+  for (const selectCols of bodySelectAttempts) {
     ({ data, error } = await applyPublishedOnly(
-      supabase.from('examtracker').select(QUESTION_SELECT_LEGACY).in('_id', safeIds)
+      supabase.from('examtracker').select(selectCols).in('_id', safeIds)
     ));
+    if (!error) break;
+    if (!isMissingChapterSlugError(error) && !isMissingHindiColumnError(error)) break;
   }
   if (error) throw error;
 
@@ -411,12 +534,14 @@ export async function fetchChapterPracticeInitialData({
   page = 1,
   limit = QUESTIONS_PER_PAGE,
   topic = null,
+  year = null,
 }) {
   const safeDifficulty = DIFFICULTIES.includes(difficulty) ? difficulty : 'easy';
   const topicFilter = String(topic || '').trim() || null;
+  const yearFilter = normalizeYearFilter(year);
 
-  const [counts, pageData, idsData] = await Promise.all([
-    fetchChapterCountsServer(category, chapter, subject, topicFilter),
+  const [counts, pageData, idsData, yearsData] = await Promise.all([
+    fetchChapterCountsServer(category, chapter, subject, topicFilter, yearFilter),
     fetchChapterQuestionsServer({
       category,
       chapter,
@@ -426,6 +551,7 @@ export async function fetchChapterPracticeInitialData({
       limit,
       mirrorImages: true,
       topic: topicFilter,
+      year: yearFilter,
     }),
     fetchChapterQuestionIdsServer({
       category,
@@ -433,7 +559,9 @@ export async function fetchChapterPracticeInitialData({
       subject,
       difficulty: safeDifficulty,
       topic: topicFilter,
+      year: yearFilter,
     }),
+    fetchChapterYearsServer(category, chapter, subject, topicFilter),
   ]);
 
   return {
@@ -447,6 +575,8 @@ export async function fetchChapterPracticeInitialData({
     matchedSlug: pageData.matchedSlug ?? counts.matchedSlug ?? idsData.matchedSlug,
     matchedSubject: pageData.matchedSubject ?? counts.matchedSubject ?? idsData.matchedSubject,
     topic: topicFilter,
+    year: yearFilter,
+    years: yearsData.years ?? [],
     questions: pageData.questions,
     hasMore: pageData.hasMore,
     difficultyIds: idsData.ids,

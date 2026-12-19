@@ -5,10 +5,11 @@ import Link from "next/link";
 import toast from "react-hot-toast";
 import { Coins, CreditCard, Loader2, Map, Save } from "lucide-react";
 import { parseJsonResponse, toastPromise } from "@/lib/toastAsync";
+import { SIGNUP_BONUS_CREDITS } from "@/features/credits/lib/constants";
 
 function emptyCreditForm() {
   return {
-    signup_bonus_credits: 60,
+    signup_bonus_credits: SIGNUP_BONUS_CREDITS,
     practice_question_cost: 1,
     mock_test_cost: 5,
   };
@@ -34,7 +35,7 @@ export default function PricingAdmin() {
       setSetupHint(data.setupHint || null);
       setUsingFallback(Boolean(data.usingFallback));
       setCreditSettings({
-        signup_bonus_credits: data.creditSettings?.signup_bonus_credits ?? 60,
+        signup_bonus_credits: data.creditSettings?.signup_bonus_credits ?? SIGNUP_BONUS_CREDITS,
         practice_question_cost: data.creditSettings?.practice_question_cost ?? 1,
         mock_test_cost: data.creditSettings?.mock_test_cost ?? 5,
       });

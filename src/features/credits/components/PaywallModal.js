@@ -4,14 +4,23 @@ import { useEffect } from 'react';
 import Link from 'next/link';
 import { X, Sparkles } from 'lucide-react';
 import { useCredits } from '@/context/CreditsContext';
+import { SUBSCRIPTION_PLANS } from '@/features/credits/lib/constants';
+import { offerLine } from '@/features/credits/lib/signupOffer';
+import { useCheckoutTerms } from '@/features/credits/lib/useCheckoutTerms';
+import { useOfferConfig } from '@/features/credits/lib/useOfferConfig';
+import SubscriptionCheckout from '@/features/credits/components/SubscriptionCheckout';
+import PricingTermsCheckbox from '@/features/credits/components/PricingTermsCheckbox';
 
 export default function PaywallModal() {
   const {
     showPaywall,
     setShowPaywall,
     freeCreditsEnabled,
+    planList,
     refreshWallet,
   } = useCredits();
+  const offer = useOfferConfig();
+  const { termsAccepted, setTermsAccepted, termsVersion } = useCheckoutTerms();
 
   useEffect(() => {
     if (!showPaywall) return;
@@ -30,15 +39,18 @@ export default function PaywallModal() {
   if (!showPaywall) return null;
 
   const payToPlay = freeCreditsEnabled === false;
+  const catalog = planList?.length ? planList : Object.values(SUBSCRIPTION_PLANS);
+  const dayPass = catalog.find((plan) => plan.id === 'day_pass' && plan.isActive !== false);
+  const quarter = catalog.find((plan) => plan.id === 'three_months' && plan.isActive !== false);
 
   return (
     <div
-      className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm"
+      className="fixed inset-0 z-[100] flex items-end sm:items-center justify-center p-0 sm:p-4 bg-black/50 backdrop-blur-sm"
       role="dialog"
       aria-modal="true"
       aria-labelledby="paywall-title"
     >
-      <div className="relative w-full max-w-md rounded-2xl border border-neutral-200 bg-white shadow-xl p-6 sm:p-8">
+      <div className="relative w-full max-w-md rounded-t-3xl sm:rounded-2xl border border-neutral-200 bg-white shadow-xl p-6 sm:p-8 max-h-[92vh] overflow-y-auto">
         <button
           type="button"
           onClick={() => setShowPaywall(false)}
@@ -48,39 +60,52 @@ export default function PaywallModal() {
           <X className="w-5 h-5" />
         </button>
 
-        <div className="flex items-center gap-3 mb-4">
+        <div className="flex items-center gap-3 mb-4 pr-8">
           <div className="w-12 h-12 rounded-xl bg-amber-50 border border-amber-100 flex items-center justify-center">
             <Sparkles className="w-6 h-6 text-amber-700" />
           </div>
           <div>
             <h2 id="paywall-title" className="text-xl font-semibold text-neutral-900">
-              {payToPlay ? 'Subscription required' : 'Credits exhausted'}
+              {payToPlay ? 'A plan unlocks this' : 'Free questions used up'}
             </h2>
             <p className="text-sm text-neutral-600">
-              {payToPlay
-                ? 'Practice and mock tests need an active plan'
-                : 'Choose a plan for unlimited access'}
+              {offerLine(offer)}
             </p>
           </div>
         </div>
 
         <p className="text-sm text-neutral-600 mb-4 leading-relaxed">
-          {payToPlay
-            ? 'OG Trackers stay free. Practice, mocks, and the AI playlist builder unlock with a plan. The 24-hour pass covers practice and mocks; 3-month and 6-month plans also include AI builds.'
-            : 'Get unlimited practice and mock tests with a subscription — secure payment via Razorpay.'}
+          Practice and mock tests continue on a plan. Payments go through Razorpay. Nothing
+          renews on its own.
         </p>
 
-        <div className="rounded-xl bg-neutral-50 border border-neutral-100 p-4 mb-6 text-xs text-neutral-600 space-y-1">
-          <p>Payments are processed securely. GST invoice available on request.</p>
+        <PricingTermsCheckbox
+          id="paywall-terms-checkbox"
+          termsAccepted={termsAccepted}
+          onTermsChange={setTermsAccepted}
+          termsVersion={termsVersion}
+        />
+
+        <div className="mt-4 space-y-3">
+          {dayPass ? (
+            <SubscriptionCheckout planId="day_pass" termsAccepted={termsAccepted} />
+          ) : null}
+          {quarter ? (
+            <SubscriptionCheckout
+              planId="three_months"
+              termsAccepted={termsAccepted}
+              className="inline-flex w-full items-center justify-center gap-2 rounded-xl border border-neutral-300 bg-white px-4 py-3 font-semibold text-neutral-900 transition-colors hover:bg-neutral-50 disabled:opacity-50"
+            />
+          ) : null}
         </div>
 
-        <div className="flex flex-col gap-3">
+        <div className="mt-4 flex flex-col gap-2">
           <Link
             href="/pricing"
             onClick={() => setShowPaywall(false)}
-            className="w-full inline-flex items-center justify-center rounded-xl bg-neutral-900 text-white text-sm font-semibold py-3 hover:bg-neutral-800"
+            className="w-full text-center text-sm font-medium text-neutral-700 hover:text-neutral-900 py-2"
           >
-            View plans
+            See all plans
           </Link>
           <button
             type="button"

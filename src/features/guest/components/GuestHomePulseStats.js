@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { motion } from 'framer-motion';
 import { SHOW_OG_TRACKERS } from '@/lib/siteNav';
+import { useOfferConfig } from '@/features/credits/lib/useOfferConfig';
 import { APP_GUTTER } from '@/lib/appChrome';
 import {
   GUEST_BRAND,
@@ -64,6 +65,7 @@ export default function GuestHomePulseStats({
   questionCount = 0,
 }) {
   const ref = useRef(null);
+  const { dayPassPriceInr } = useOfferConfig();
   const { animate } = useGuestMotion();
   const show = useReveal(ref, { animate, amount: 0.25 });
 
@@ -80,7 +82,7 @@ export default function GuestHomePulseStats({
       suffix: questionDisplay.suffix,
     },
     ...(SHOW_OG_TRACKERS ? [{ label: 'Exam tracks', target: 3 }] : []),
-    { label: 'Free to start', target: '₹0' },
+    { label: '24-hour pass', target: `₹${dayPassPriceInr}` },
   ];
 
   return (

@@ -23,6 +23,7 @@ import { mathJaxConfig, progressQuestionId } from '@/features/practice/lib/chapt
 import ChapterPracticeSkeleton, { QuestionCardSkeleton } from './ChapterPracticeSkeleton';
 import ProgressRing from './ProgressRing';
 import DifficultyTabs from './DifficultyTabs';
+import YearFilterSelect from './YearFilterSelect';
 import ChapterQuestionMap from './ChapterQuestionMap';
 import ChapterNavSheet from './ChapterNavSheet';
 import ChapterAdminEditModal from './ChapterAdminEditModal';
@@ -72,7 +73,7 @@ export default function ChapterPracticeApp({ initialData = null }) {
           title={`${p.chapterTitle} — Practice`}
           description={`${p.subjectTitle} · ${p.activeDifficulty} · ${p.stats.total} questions${
             p.topicFilter ? ` · ${p.topicFilter}` : ''
-          }`}
+          }${p.yearLabel ? ` · ${p.yearLabel}` : ''}`}
           backHref={p.subjectHref}
           backLabel="Back to subject"
         >
@@ -148,6 +149,35 @@ export default function ChapterPracticeApp({ initialData = null }) {
             <FilterChip active={p.listFilter === 'flagged'} onClick={() => p.setListFilter('flagged')}>
               <span className="inline-flex items-center gap-1"><Flag className="w-3 h-3" /> Flagged</span>
             </FilterChip>
+            {p.currentHasHindi ? (
+              <>
+                <span className="w-px h-4 bg-neutral-200 mx-0.5" />
+                <div className="inline-flex overflow-hidden rounded-xl border border-neutral-200 bg-white">
+                  <button
+                    type="button"
+                    onClick={() => p.setDisplayLang('en')}
+                    className={`px-2.5 py-1.5 text-xs font-semibold ${
+                      p.displayLang === 'en'
+                        ? 'bg-neutral-900 text-white'
+                        : 'text-neutral-600 hover:bg-neutral-50'
+                    }`}
+                  >
+                    EN
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => p.setDisplayLang('hi')}
+                    className={`px-2.5 py-1.5 text-xs font-semibold ${
+                      p.displayLang === 'hi'
+                        ? 'bg-neutral-900 text-white'
+                        : 'text-neutral-600 hover:bg-neutral-50'
+                    }`}
+                  >
+                    HI
+                  </button>
+                </div>
+              </>
+            ) : null}
             <span className="w-px h-4 bg-neutral-200 mx-0.5" />
             {p.sessionMode === 'exam' ? (
               <button
@@ -169,12 +199,19 @@ export default function ChapterPracticeApp({ initialData = null }) {
             )}
           </div>
 
-          <div className="mt-2 lg:hidden">
+          <div className="mt-2 lg:hidden space-y-2">
             <DifficultyTabs
               active={p.activeDifficulty}
               counts={p.counts}
               loading={p.loadingQ || p.sessionMode === 'exam'}
               onChange={p.changeDifficulty}
+              compact
+            />
+            <YearFilterSelect
+              value={p.yearFilter || ''}
+              options={p.yearOptions}
+              onChange={p.changeYear}
+              disabled={p.loadingQ || p.sessionMode === 'exam'}
               compact
             />
           </div>
@@ -251,6 +288,16 @@ export default function ChapterPracticeApp({ initialData = null }) {
                 loading={p.loadingQ || p.sessionMode === 'exam'}
                 onChange={p.changeDifficulty}
               />
+              {(p.yearOptions.length > 0 || p.yearFilter) ? (
+                <div className="mt-4 pt-4 border-t border-neutral-100">
+                  <YearFilterSelect
+                    value={p.yearFilter || ''}
+                    options={p.yearOptions}
+                    onChange={p.changeYear}
+                    disabled={p.loadingQ || p.sessionMode === 'exam'}
+                  />
+                </div>
+              ) : null}
             </div>
 
             <div className="rounded-3xl border border-neutral-200 bg-white p-5 shadow-sm">
@@ -295,7 +342,9 @@ export default function ChapterPracticeApp({ initialData = null }) {
                 </h3>
                 <p className="text-sm text-neutral-500 mb-4">
                   {p.listFilter === 'all'
-                    ? `No ${p.activeDifficulty} questions found for this chapter.`
+                    ? `No ${p.activeDifficulty} questions found for this chapter${
+                        p.yearLabel ? ` · ${p.yearLabel}` : ''
+                      }.`
                     : 'Try All, or clear Wrong / Flagged.'}
                 </p>
                 {p.listFilter !== 'all' ? (
@@ -305,6 +354,14 @@ export default function ChapterPracticeApp({ initialData = null }) {
                     className="px-4 py-2 rounded-xl text-sm font-semibold bg-neutral-900 text-white"
                   >
                     Show all
+                  </button>
+                ) : p.yearFilter ? (
+                  <button
+                    type="button"
+                    onClick={() => p.changeYear(null)}
+                    className="px-4 py-2 rounded-xl text-sm font-semibold bg-neutral-900 text-white"
+                  >
+                    Clear year filter
                   </button>
                 ) : null}
               </div>
@@ -333,6 +390,7 @@ export default function ChapterPracticeApp({ initialData = null }) {
                         category={p.category}
                         question={p.curQ}
                         index={p.currentIdx}
+                        lang={p.currentHasHindi ? p.displayLang : 'en'}
                         onAnswer={(ok) => p.handleAnswer(p.curQ._id, ok, p.curQ.topic)}
                         isCompleted={p.compSet.has(curQid)}
                         isCorrect={p.corrSet.has(curQid)}

@@ -6,10 +6,10 @@
  * Flip back to true (or set credit_pricing_settings.free_credits_enabled)
  * when you want admin-controlled free credits again.
  */
-export const FREE_CREDITS_ENABLED = false;
+export const FREE_CREDITS_ENABLED = true;
 
 /** Used only when FREE_CREDITS_ENABLED is true (or DB override). */
-export const SIGNUP_BONUS_CREDITS = 0;
+export const SIGNUP_BONUS_CREDITS = 5;
 
 export const CREDIT_COST = {
   practice_question: 1,

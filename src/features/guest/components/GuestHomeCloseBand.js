@@ -4,6 +4,7 @@ import { useRef } from 'react';
 import Link from 'next/link';
 import { motion } from 'framer-motion';
 import GoogleAuthButton from '@/features/auth/components/GoogleAuthButton';
+import OfferLineText from '@/features/credits/components/OfferLineText';
 import { APP_GUTTER } from '@/lib/appChrome';
 import {
   GUEST_BRAND,
@@ -45,7 +46,8 @@ export default function GuestHomeCloseBand({
                 Save your progress
               </h2>
               <p className="mt-2 text-sm sm:text-base text-neutral-600 leading-relaxed">
-                Sign in with Google to keep streaks, mock scores, and rankings across devices.
+                Sign in with Google to keep streaks, mock scores, and rankings across devices.{' '}
+                <OfferLineText />
               </p>
             </div>
 

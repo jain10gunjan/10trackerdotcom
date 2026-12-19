@@ -3,7 +3,7 @@
 import { isValidExamSlug, normalizeTargetExamsPayload, parseTargetExams } from '@/lib/examProfile';
 import { TERMS_VERSION } from '@/features/billing/lib/legal';
 
-export const PROFILE_REQUIRED_FIELDS = ['first_name', 'last_name', 'country'];
+export const PROFILE_REQUIRED_FIELDS = ['first_name', 'country', 'phone_number'];
 
 /** Exam pre-selected when a student creates a profile from the IPS Academy portal link. */
 export const IPS_ACADEMY_DEFAULT_EXAM = 'general-aptitude';
@@ -64,6 +64,7 @@ export function isProfileFieldsComplete(profile) {
   const primary = String(profile.target_exam || '').trim().toLowerCase();
   if (exams.length === 0) return false;
   if (!primary || !isValidExamSlug(primary) || !exams.includes(primary)) return false;
+  if (validatePhoneNumber(profile.phone_number)) return false;
 
   return true;
 }
@@ -99,10 +100,10 @@ export function getProfileGateStatus(profile) {
   };
 }
 
-/** Optional. Empty is valid; a provided number must be 8–15 digits. */
+/** Required on the profile form. A saved number must be 8–15 digits. */
 export function validatePhoneNumber(phone) {
   const raw = String(phone || '').trim();
-  if (!raw) return null;
+  if (!raw) return 'Phone number is required';
   const digits = raw.replace(/\D/g, '');
   if (digits.length < 8 || digits.length > 15) {
     return 'Enter a valid phone number (8–15 digits)';
@@ -138,10 +139,15 @@ export function validateProfileFormFields(
   if (!first) errors.first_name = 'First name is required';
   else if (first.length > 50) errors.first_name = 'First name is too long';
 
-  if (!last) errors.last_name = 'Last name is required';
-  else if (last.length > 50) errors.last_name = 'Last name is too long';
+  if (last.length > 50) errors.last_name = 'Last name is too long';
+  if (!last && first.length > 0 && first.length < 2) {
+    errors.first_name = 'Enter at least 2 letters, or add a last name';
+  }
 
   if (!String(form.country || '').trim()) errors.country = 'Country is required';
+
+  const phoneErr = validatePhoneNumber(form.phone_number);
+  if (phoneErr) errors.phone_number = phoneErr;
 
   if (!skipExamFields) {
     const exams = Array.isArray(form.target_exams) ? form.target_exams : [];
@@ -168,12 +174,7 @@ export function validateProfilePayload(body) {
   const first_name = String(body.first_name || body.firstName || '').trim();
   const last_name = String(body.last_name || body.lastName || '').trim();
   const country = String(body.country || '').trim();
-  const phoneProvided =
-    Object.prototype.hasOwnProperty.call(body, 'phone_number') ||
-    Object.prototype.hasOwnProperty.call(body, 'phoneNumber');
-  const phone_number = phoneProvided
-    ? String(body.phone_number || body.phoneNumber || '').trim()
-    : null;
+  const phone_number = String(body.phone_number || body.phoneNumber || '').trim();
   const city = String(body.city || '').trim().slice(0, 80);
   const state = String(body.state || '').trim().slice(0, 80);
   const bio = String(body.bio || '').trim();
@@ -186,20 +187,15 @@ export function validateProfilePayload(body) {
   if (first_name.length > 50) {
     return { error: 'First name is too long' };
   }
-  if (!last_name || last_name.length < 1) {
-    return { error: 'Last name is required' };
-  }
   if (last_name.length > 50) {
     return { error: 'Last name is too long' };
   }
   if (!country) {
     return { error: 'Country is required' };
   }
-  if (phoneProvided && phone_number) {
-    const phoneErr = validatePhoneNumber(phone_number);
-    if (phoneErr) {
-      return { error: phoneErr };
-    }
+  const phoneErr = validatePhoneNumber(phone_number);
+  if (phoneErr) {
+    return { error: phoneErr };
   }
 
   const avatarErr = validateAvatarUrl(avatar_url);
@@ -217,6 +213,9 @@ export function validateProfilePayload(body) {
   }
 
   const display_name = buildDisplayName(first_name, last_name);
+  if (display_name.length < 2) {
+    return { error: 'Enter at least 2 letters in your name' };
+  }
   if (display_name.length > 60) {
     return { error: 'Name is too long' };
   }
@@ -226,7 +225,7 @@ export function validateProfilePayload(body) {
       first_name,
       last_name,
       country,
-      ...(phoneProvided ? { phone_number: phone_number || null } : {}),
+      phone_number,
       city: city || null,
       state: state || null,
       bio: bio ? bio.slice(0, 300) : null,

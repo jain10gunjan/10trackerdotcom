@@ -3,6 +3,7 @@
 import Image from 'next/image';
 import Link from 'next/link';
 import { Flame, Coins, Infinity } from 'lucide-react';
+import { useCredits } from '@/context/CreditsContext';
 
 function greetingForHour() {
   const h = new Date().getHours();
@@ -48,6 +49,8 @@ export default function DashboardPageHeader({
   unlimited,
   loading = false,
 }) {
+  const { freeCreditsEnabled } = useCredits();
+  const creditLabel = freeCreditsEnabled ? 'free questions' : 'credits';
   const firstName = String(displayName || 'there').split(/\s+/)[0];
   const avatarUrl = profile?.avatarUrl || user?.image || null;
   const currentStreak = streak?.currentStreak ?? 0;
@@ -120,7 +123,7 @@ export default function DashboardPageHeader({
             unlimited
               ? 'Unlimited plan'
               : credits != null
-                ? `${credits.toLocaleString()} credits`
+                ? `${credits.toLocaleString()} ${creditLabel}`
                 : 'Credits'
           }
         />

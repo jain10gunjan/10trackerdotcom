@@ -170,7 +170,7 @@ export function CreditsProvider({ children }) {
       const credits = e.detail?.credits;
       if (typeof credits !== 'number') return;
       setWallet((prev) => ({
-        ...(prev || { costs: CREDIT_COST, signupBonus: 60 }),
+        ...(prev || { costs: CREDIT_COST, signupBonus: SIGNUP_BONUS_CREDITS }),
         credits,
         unlimited: prev?.unlimited ?? false,
       }));
@@ -192,7 +192,7 @@ export function CreditsProvider({ children }) {
       saveCreditStore(userId, { ...store, balance: Math.max(0, nextCredits) });
 
       setWallet((prev) => ({
-        ...(prev || { costs: CREDIT_COST, signupBonus: 60 }),
+        ...(prev || { costs: CREDIT_COST, signupBonus: SIGNUP_BONUS_CREDITS }),
         credits: Math.max(0, nextCredits),
         unlimited: prev?.unlimited ?? false,
       }));

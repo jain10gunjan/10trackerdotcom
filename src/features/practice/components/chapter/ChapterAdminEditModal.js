@@ -76,12 +76,16 @@ function ChapterAdminEditModal({
             </div>
           ) : null}
 
-          <textarea
-            value={question.question || ''}
-            onChange={(e) => onChange({ ...question, question: e.target.value })}
-            className="w-full p-3 border border-neutral-200 rounded-2xl focus:outline-none focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-400"
-            rows={4}
-          />
+          <div className="space-y-2">
+            <p className="text-xs font-semibold uppercase tracking-wide text-neutral-500">English</p>
+            <textarea
+              value={question.question || ''}
+              onChange={(e) => onChange({ ...question, question: e.target.value })}
+              className="w-full p-3 border border-neutral-200 rounded-2xl focus:outline-none focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-400"
+              rows={4}
+              placeholder="English question"
+            />
+          </div>
 
           {!isLinked ? (
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -93,7 +97,39 @@ function ChapterAdminEditModal({
                     onChange({ ...question, [`options_${opt}`]: e.target.value })
                   }
                   className="w-full p-3 border border-neutral-200 rounded-2xl focus:outline-none focus:ring-2 focus:ring-emerald-500/20"
-                  placeholder={`Option ${opt}`}
+                  placeholder={`Option ${opt} (EN)`}
+                />
+              ))}
+            </div>
+          ) : null}
+
+          <div className="space-y-2 pt-2 border-t border-neutral-100">
+            <p className="text-xs font-semibold uppercase tracking-wide text-neutral-500">Hindi</p>
+            <textarea
+              value={question.lang_hi_question_text || ''}
+              onChange={(e) =>
+                onChange({ ...question, lang_hi_question_text: e.target.value })
+              }
+              className="w-full p-3 border border-neutral-200 rounded-2xl focus:outline-none focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-400"
+              rows={4}
+              placeholder="Hindi question"
+            />
+          </div>
+
+          {!isLinked ? (
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              {[
+                ['lang_hi_options_a', 'A'],
+                ['lang_hi_options_b', 'B'],
+                ['lang_hi_options_c', 'C'],
+                ['lang_hi_options_d', 'D'],
+              ].map(([field, opt]) => (
+                <input
+                  key={field}
+                  value={question[field] || ''}
+                  onChange={(e) => onChange({ ...question, [field]: e.target.value })}
+                  className="w-full p-3 border border-neutral-200 rounded-2xl focus:outline-none focus:ring-2 focus:ring-emerald-500/20"
+                  placeholder={`Option ${opt} (HI)`}
                 />
               ))}
             </div>
@@ -191,6 +227,21 @@ function ChapterAdminEditModal({
               })
             }
           />
+
+          <div className="space-y-2">
+            <p className="text-xs font-semibold uppercase tracking-wide text-neutral-500">
+              Hindi solution
+            </p>
+            <textarea
+              value={question.lang_hi_solutiontext || ''}
+              onChange={(e) =>
+                onChange({ ...question, lang_hi_solutiontext: e.target.value })
+              }
+              className="w-full p-3 border border-neutral-200 rounded-2xl focus:outline-none focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-400"
+              rows={4}
+              placeholder="Hindi solution text"
+            />
+          </div>
         </div>
         <div className="px-5 py-4 border-t border-neutral-100 flex items-center justify-end gap-2">
           <button

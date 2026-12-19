@@ -6,6 +6,7 @@ import {
   QUESTIONS_PER_PAGE,
   DIFFICULTIES,
   sanitizePracticeParam,
+  parseYearParam,
 } from '@/features/practice/lib/chapterPracticeUtils';
 
 function ChapterPracticeClient({ initialData }) {
@@ -26,6 +27,7 @@ export default async function ChapterPracticePage({ params, searchParams }) {
   const difficultyRaw = String(resolvedSearch?.difficulty ?? 'easy').toLowerCase();
   const difficulty = DIFFICULTIES.includes(difficultyRaw) ? difficultyRaw : 'easy';
   const topic = String(resolvedSearch?.topic ?? '').trim() || null;
+  const year = parseYearParam(resolvedSearch);
 
   let initialData = null;
   if (category && chapter) {
@@ -38,6 +40,7 @@ export default async function ChapterPracticePage({ params, searchParams }) {
         page: 1,
         limit: QUESTIONS_PER_PAGE,
         topic,
+        year,
       });
     } catch (e) {
       console.error('SSR chapter practice bootstrap failed', e);

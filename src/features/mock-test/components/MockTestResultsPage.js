@@ -37,6 +37,7 @@ import MockTestBreadcrumb from '@/features/mock-test/components/MockTestBreadcru
 import ShareResultsCard from '@/features/mock-test/components/ShareResultsCard';
 import TestRankSummary from '@/features/mock-test/components/TestRankSummary';
 import BackToOgPathChip from '@/features/og-trackers/components/BackToOgPathChip';
+import DayPassUpsell from '@/features/credits/components/DayPassUpsell';
 
 // MathJax 3 config (same as attempt page) so $...$ and $$...$$ are processed
 const MATHJAX_CONFIG = {
@@ -611,6 +612,12 @@ export default function TestResultPage() {
                     <p className="text-2xl sm:text-3xl font-bold">{attempt.percentage}%</p>
                   )}
                 </div>
+
+                <DayPassUpsell
+                  message={(price) =>
+                    `You finished this mock. Unlimited practice and mocks are ₹${price} for 24 hours.`
+                  }
+                />
 
                 <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 sm:gap-3">
                   <div className="bg-emerald-50 p-3 sm:p-4 rounded-xl border border-emerald-100">

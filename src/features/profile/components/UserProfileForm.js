@@ -43,6 +43,7 @@ const ERROR_FIELD_ORDER = [
   'first_name',
   'last_name',
   'country',
+  'phone_number',
   'target_exams',
   'target_exam',
   'avatar_url',
@@ -409,6 +410,7 @@ export default function UserProfileForm({
           'first_name',
           'last_name',
           'country',
+          'phone_number',
           'target_exams',
           'target_exam',
           'avatar_url',
@@ -453,7 +455,6 @@ export default function UserProfileForm({
       const {
         email: _email,
         legacy_target_exam: _legacy,
-        phone_number: _phone,
         ...payload
       } = form;
       await onSave({
@@ -540,7 +541,7 @@ export default function UserProfileForm({
                 <FieldError id="first_name-error" message={visibleError('first_name')} />
               </div>
               <div>
-                <FormLabel htmlFor="last_name" required>
+                <FormLabel htmlFor="last_name">
                   Last name
                 </FormLabel>
                 <input
@@ -549,7 +550,7 @@ export default function UserProfileForm({
                   value={form.last_name}
                   onChange={set('last_name')}
                   onBlur={handleBlur('last_name')}
-                  placeholder="Last name"
+                  placeholder="Optional"
                   maxLength={50}
                   autoComplete="family-name"
                   aria-invalid={Boolean(visibleError('last_name'))}
@@ -590,6 +591,25 @@ export default function UserProfileForm({
                   ))}
                 </select>
                 <FieldError id="country-error" message={visibleError('country')} />
+              </div>
+              <div className="sm:col-span-2 sm:max-w-xs">
+                <FormLabel htmlFor="phone_number" required>
+                  Phone number
+                </FormLabel>
+                <input
+                  id="phone_number"
+                  type="tel"
+                  inputMode="tel"
+                  autoComplete="tel"
+                  value={form.phone_number}
+                  onChange={set('phone_number')}
+                  onBlur={handleBlur('phone_number')}
+                  placeholder="Phone number"
+                  aria-invalid={Boolean(visibleError('phone_number'))}
+                  aria-describedby={visibleError('phone_number') ? 'phone_number-error' : undefined}
+                  className={inputClass('phone_number')}
+                />
+                <FieldError id="phone_number-error" message={visibleError('phone_number')} />
               </div>
             </div>
           </div>
