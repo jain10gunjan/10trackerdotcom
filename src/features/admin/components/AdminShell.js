@@ -19,6 +19,7 @@ import {
   ChevronRight,
   Sparkles,
   ClipboardCheck,
+  Youtube,
 } from "lucide-react";
 import { useAuth } from "@/context/AuthContext";
 
@@ -36,6 +37,7 @@ const NAV_ALL = [
   { href: "/admin/articles", label: "Articles", icon: Newspaper },
   { href: "/admin/postable-entries", label: "Postable entries", icon: ListOrdered },
   { href: "/admin/users", label: "Users", icon: Users },
+  { href: "/admin/lectures", label: "Lectures", icon: Youtube },
   // Launch later — keep entry; flip SHOW_ADMIN_OG_TRACKERS when ready.
   { href: "/admin/og-trackers", label: "OG Trackers", icon: Map, launchLater: true },
   { href: "/admin/upsc-prelims", label: "UPSC Prelims", icon: GraduationCap },

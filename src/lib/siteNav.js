@@ -9,6 +9,7 @@ import {
   Mail,
   Shield,
   FileText,
+  Trophy,
 } from 'lucide-react';
 import {
   SHOW_OG_TRACKERS,
@@ -28,6 +29,7 @@ export const OG_PREMIUM_REQUIRED = false;
 const PRIMARY_NAV_ALL = [
   { name: 'Home', path: '/', icon: Home },
   { name: 'Exams', path: '/exams', icon: BookOpenCheck },
+  { name: 'Leaderboard', path: '/leaderboard', icon: Trophy },
   { name: 'OG Trackers', path: '/og-trackers', icon: Route, launchLater: true },
   { name: 'Pricing', path: '/pricing', icon: BadgeIndianRupee },
   { name: 'Updates', path: '/articles', icon: Megaphone },
@@ -53,6 +55,7 @@ export const FOOTER_NAV = [
 export const FOOTER_PRODUCT_LINKS = [
   { label: 'Home', href: '/' },
   { label: 'Exams', href: '/exams' },
+  { label: 'Leaderboard', href: '/leaderboard' },
   { label: 'Pricing', href: '/pricing' },
   ...(SHOW_OG_TRACKERS ? [{ label: 'OG Trackers', href: '/og-trackers' }] : []),
 ];

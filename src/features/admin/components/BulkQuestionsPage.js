@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useState, useCallback, useMemo } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useAuth } from "@/context/AuthContext";
 import MetaDataJobs from "@/components/ui/Seo";
@@ -11,8 +12,14 @@ import {
   Loader2,
   Upload,
   FileJson,
+  FileUp,
   Info,
 } from "lucide-react";
+import {
+  BRIEFS_SKIP_LABELS,
+  convertBriefsToExamtracker,
+  isBriefsFormat,
+} from "@/lib/briefsToExamtracker";
 
 const SAMPLE_JSON = `[
   {
@@ -62,6 +69,10 @@ export default function AdminBulkQuestionsPage() {
   const [submitting, setSubmitting] = useState(false);
   const [progress, setProgress] = useState({ done: 0, total: 0 });
   const [lastSummary, setLastSummary] = useState(null);
+
+  const [briefs, setBriefs] = useState(null);
+  const [briefsError, setBriefsError] = useState("");
+  const [briefsLoading, setBriefsLoading] = useState(false);
 
   React.useEffect(() => {
     if (!loading && !user) {
@@ -115,27 +126,7 @@ export default function AdminBulkQuestionsPage() {
     }
   }, [jsonText]);
 
-  const runImport = useCallback(async () => {
-    setParseError("");
-    setParseOk(null);
-    setParseCount(0);
-    let arr;
-    try {
-      const parsed = JSON.parse(jsonText.trim());
-      arr = extractArray(parsed);
-      if (!arr || arr.length === 0) {
-        setParseError(arr ? "Array is empty." : 'Use a JSON array or { "questions": [] }.');
-        toast.error("Invalid or empty payload");
-        return;
-      }
-      setParseOk(true);
-      setParseCount(arr.length);
-    } catch (e) {
-      setParseError(e?.message || "Invalid JSON");
-      toast.error("Invalid JSON");
-      return;
-    }
-
+  const importRows = useCallback(async (arr, defaults) => {
     const size = Math.min(250, Math.max(1, Number(chunkSize) || CHUNK_DEFAULT));
     const chunks = [];
     for (let i = 0; i < arr.length; i += size) {
@@ -157,7 +148,7 @@ export default function AdminBulkQuestionsPage() {
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
             questions: chunks[c],
-            defaults: defaultsPayload,
+            defaults,
             mode,
           }),
         });
@@ -185,13 +176,70 @@ export default function AdminBulkQuestionsPage() {
       toast.error(e?.message || "Import failed");
       setLastSummary({
         ok: false,
-        message: e?.message || "Import failed",
+        message: `${e?.message || "Import failed"} (${totalSaved} row(s) saved before this error)`,
         errors: allErrors.slice(0, 25),
       });
     } finally {
       setSubmitting(false);
     }
-  }, [jsonText, chunkSize, mode, defaultsPayload]);
+  }, [chunkSize, mode]);
+
+  const runImport = useCallback(async () => {
+    setParseError("");
+    setParseOk(null);
+    setParseCount(0);
+    let arr;
+    try {
+      const parsed = JSON.parse(jsonText.trim());
+      arr = extractArray(parsed);
+      if (!arr || arr.length === 0) {
+        setParseError(arr ? "Array is empty." : 'Use a JSON array or { "questions": [] }.');
+        toast.error("Invalid or empty payload");
+        return;
+      }
+      setParseOk(true);
+      setParseCount(arr.length);
+    } catch (e) {
+      setParseError(e?.message || "Invalid JSON");
+      toast.error("Invalid JSON");
+      return;
+    }
+    await importRows(arr, defaultsPayload);
+  }, [jsonText, defaultsPayload, importRows]);
+
+  const handleBriefsFile = useCallback(async (event) => {
+    const file = event.target.files?.[0];
+    event.target.value = "";
+    if (!file) return;
+    setBriefsError("");
+    setBriefs(null);
+    setBriefsLoading(true);
+    try {
+      const parsed = JSON.parse(await file.text());
+      const arr = extractArray(parsed);
+      if (!arr || arr.length === 0) {
+        throw new Error('Use a JSON array or { "questions": [ ... ] }.');
+      }
+      if (!isBriefsFormat(arr)) {
+        throw new Error(
+          "Not a briefs export (expected id, exam, stem, choices, answer). Paste examtracker rows in the box below instead."
+        );
+      }
+      const result = convertBriefsToExamtracker(arr);
+      setBriefs({ fileName: file.name, ...result });
+      toast.success(`${result.rows.length} question(s) ready, ${result.skipped.length} skipped`);
+    } catch (e) {
+      setBriefsError(e?.message || "Could not read file");
+      toast.error("Could not convert file");
+    } finally {
+      setBriefsLoading(false);
+    }
+  }, []);
+
+  const runBriefsImport = useCallback(async () => {
+    if (!briefs?.rows?.length) return;
+    await importRows(briefs.rows, {});
+  }, [briefs, importRows]);
 
   if (!loading && !isAdmin) {
     return (
@@ -223,6 +271,168 @@ export default function AdminBulkQuestionsPage() {
           ). Rows are validated, then sent in optimized batches to{" "}
           <code className="rounded bg-neutral-100 px-1">examtracker</code>.
         </p>
+      </div>
+
+      <div className="mb-6 rounded-2xl border border-neutral-200 bg-white p-4 shadow-sm">
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+          <div>
+            <h2 className="text-sm font-semibold text-neutral-900">
+              Briefs JSON file (exam paper export)
+            </h2>
+            <p className="mt-1 max-w-xl text-xs text-neutral-600">
+              Upload a briefs export (<code>id, exam, title, subject, theme, subtheme, stem,
+              choices, answer, explanation, passage, images, hi*</code>). It is converted to
+              examtracker rows: slug subject / chapter / topic, paper label in <code>year</code>,
+              random difficulty, images and passages inlined in the question, Hindi fields when
+              complete. Rows are saved as <strong>drafts</strong> for review.
+            </p>
+          </div>
+          <label
+            className={`inline-flex shrink-0 cursor-pointer items-center justify-center gap-2 rounded-xl border border-neutral-300 bg-white px-4 py-2.5 text-sm font-semibold text-neutral-800 hover:bg-neutral-50 ${
+              submitting || briefsLoading ? "pointer-events-none opacity-50" : ""
+            }`}
+          >
+            {briefsLoading ? (
+              <Loader2 className="h-4 w-4 animate-spin" />
+            ) : (
+              <FileUp className="h-4 w-4" />
+            )}
+            {briefsLoading ? "Converting…" : "Choose .json file"}
+            <input
+              type="file"
+              accept=".json,application/json"
+              className="hidden"
+              onChange={handleBriefsFile}
+              disabled={submitting || briefsLoading}
+            />
+          </label>
+        </div>
+
+        {briefsError && <p className="mt-3 text-xs text-red-600">{briefsError}</p>}
+
+        {briefs && (
+          <div className="mt-4 space-y-4">
+            <div className="grid grid-cols-2 gap-2 text-xs sm:grid-cols-4">
+              {[
+                ["File", briefs.fileName],
+                ["Records in file", briefs.stats.total],
+                ["Ready to import", briefs.stats.converted],
+                ["Skipped", briefs.stats.skipped],
+                ["Chapters", briefs.stats.chapters],
+                ["Papers (year labels)", briefs.stats.papers],
+                ["With image", briefs.stats.withImage],
+                ["With passage", briefs.stats.withPassage],
+                ["With Hindi", briefs.stats.withHindi],
+                ["No solution text", briefs.stats.withoutSolution],
+                [
+                  "Difficulty",
+                  ["easy", "medium", "hard"]
+                    .map((d) => `${d} ${briefs.stats.byDifficulty[d] || 0}`)
+                    .join(" · "),
+                ],
+              ].map(([label, value]) => (
+                <div key={label} className="rounded-xl border border-neutral-200 bg-neutral-50 p-2.5">
+                  <p className="text-[11px] text-neutral-500">{label}</p>
+                  <p className="mt-0.5 break-words font-semibold text-neutral-900">{value}</p>
+                </div>
+              ))}
+            </div>
+
+            <div className="rounded-xl border border-neutral-200 p-3 text-xs">
+              <p className="font-semibold text-neutral-800">By subject</p>
+              <ul className="mt-1 space-y-0.5 text-neutral-700">
+                {Object.entries(briefs.stats.bySubject).map(([subject, count]) => (
+                  <li key={subject}>
+                    <code>{subject}</code>: {count}
+                  </li>
+                ))}
+              </ul>
+            </div>
+
+            {briefs.skipped.length > 0 && (
+              <div className="rounded-xl border border-amber-200 bg-amber-50 p-3 text-xs text-amber-950">
+                <p className="font-semibold">Skipped ({briefs.skipped.length})</p>
+                <ul className="mt-1 space-y-0.5">
+                  {Object.entries(briefs.stats.skippedByReason).map(([reason, count]) => (
+                    <li key={reason}>
+                      {BRIEFS_SKIP_LABELS[reason] || reason}: {count}
+                    </li>
+                  ))}
+                </ul>
+                <details className="mt-2">
+                  <summary className="cursor-pointer font-medium">Show skipped ids</summary>
+                  <ul className="mt-1 max-h-40 overflow-y-auto font-mono text-[11px]">
+                    {briefs.skipped.map((s) => (
+                      <li key={`${s.reason}-${s.id}`}>
+                        {s.id} — {s.reason}
+                        {s.detail ? ` (${s.detail})` : ""}
+                      </li>
+                    ))}
+                  </ul>
+                </details>
+              </div>
+            )}
+
+            {briefs.warnings.length > 0 && (
+              <div className="rounded-xl border border-neutral-200 bg-neutral-50 p-3 text-xs text-neutral-800">
+                <p className="font-semibold">Imported with notes ({briefs.warnings.length})</p>
+                <ul className="mt-1 max-h-32 overflow-y-auto font-mono text-[11px]">
+                  {briefs.warnings.map((w, i) => (
+                    <li key={`${w.id}-${i}`}>
+                      {w.id} — {w.message}
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
+
+            {briefs.rows[0] && (
+              <details className="rounded-xl border border-neutral-200 p-3 text-xs">
+                <summary className="cursor-pointer font-semibold text-neutral-800">
+                  Preview first converted row
+                </summary>
+                <pre className="mt-2 max-h-72 overflow-auto whitespace-pre-wrap break-words rounded-lg bg-neutral-50 p-2 font-mono text-[11px] text-neutral-800">
+                  {JSON.stringify(briefs.rows[0], null, 2)}
+                </pre>
+              </details>
+            )}
+
+            <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
+              <button
+                type="button"
+                onClick={runBriefsImport}
+                disabled={submitting || loading || briefs.rows.length === 0}
+                className="inline-flex items-center justify-center gap-2 rounded-xl bg-neutral-900 px-4 py-3 text-sm font-semibold text-white hover:bg-neutral-800 disabled:opacity-50"
+              >
+                {submitting ? (
+                  <>
+                    <Loader2 className="h-4 w-4 animate-spin" />
+                    Importing…
+                  </>
+                ) : (
+                  <>
+                    <Upload className="h-4 w-4" />
+                    Import {briefs.rows.length} row(s) as drafts
+                  </>
+                )}
+              </button>
+              <p className="text-[11px] text-neutral-500">
+                Uses batch size and mode from Import options below. Upsert on <code>_id</code>{" "}
+                means re-importing updates the same rows (and sets them back to draft). Then
+                review and publish in{" "}
+                <Link href="/admin/question-review" className="underline">
+                  Question review
+                </Link>
+                .
+              </p>
+            </div>
+            {submitting && progress.total > 0 && (
+              <p className="text-xs text-neutral-600">
+                Batch {progress.done} / {progress.total}
+              </p>
+            )}
+          </div>
+        )}
       </div>
 
       <div className="mb-4 flex flex-col gap-3 rounded-2xl border border-blue-200 bg-blue-50/80 p-4 text-sm text-blue-950 sm:flex-row sm:items-start">

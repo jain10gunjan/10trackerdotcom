@@ -91,6 +91,13 @@ const CARDS = [
     accent: "from-sky-600 to-blue-600",
   },
   {
+    href: "/admin/lectures",
+    title: "Lectures",
+    desc: "Add YouTube lecture resources for the same rows that have Start.",
+    icon: GraduationCap,
+    accent: "from-red-600 to-rose-600",
+  },
+  {
     href: "/admin/og-trackers",
     title: "OG Trackers",
     desc: "Learning paths — videos, LeetCode, CodeStudio, and premium unlock.",

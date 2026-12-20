@@ -133,17 +133,18 @@ export default function PrivacyPolicyPage() {
             </p>
           </Section>
 
-          <Section title="3. Mock test leaderboards">
+          <Section title="3. Leaderboards">
             <p>
-              The Platform includes <strong>mock test leaderboards</strong> (overall and per-test
-              rankings). If you take mock tests and complete your profile, your{' '}
+              The Platform includes <strong>practice leaderboards</strong> and{' '}
+              <strong>mock test leaderboards</strong> (overall and exam-wise rankings). If you
+              practise questions or take mock tests and complete your profile, your{' '}
               <strong>first and last name</strong> may appear on these rankings for other users.
               Your <strong>email address and phone number are not shown</strong> on leaderboards.
             </p>
             <p>
               You can update the name displayed via your profile settings. Rankings are based on
-              mock-test performance data stored in our database. Leaderboard views do not require
-              other users to know your email or contact details.
+              practice and mock-test performance data stored in our database. Leaderboard views do
+              not require other users to know your email or contact details.
             </p>
           </Section>
 

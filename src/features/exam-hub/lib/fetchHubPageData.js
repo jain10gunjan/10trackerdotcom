@@ -1,8 +1,10 @@
+import { cache } from 'react';
 import { getSupabaseServer } from '@/lib/supabaseServer';
 import { fetchActiveMockTests } from '@/features/mock-test/lib/mockTestUtils';
 import { isTopicWiseTest } from '@/features/mock-test/lib/topicWiseTest';
 import { fetchExamHubMeta } from '@/features/exam-hub/lib/fetchExamHubMeta';
 import { fetchExamSubjects } from '@/features/exam-hub/lib/fetchExamSubjects';
+import { fetchExamHubContent } from '@/features/exam-hub/lib/fetchExamHubContent';
 import { categorySlugToDbKey } from '@/features/exam-hub/lib/categoryKey';
 
 async function fetchDailyPracticeCount(categorySlug) {
@@ -25,14 +27,15 @@ async function fetchDailyPracticeCount(categorySlug) {
   }
 }
 
-export async function fetchHubPageData(categorySlug) {
+async function fetchHubPageDataUncached(categorySlug) {
   const exam = await fetchExamHubMeta(categorySlug);
   if (!exam) return null;
 
-  const [subjects, mockResult, dailyPracticeCount] = await Promise.all([
+  const [subjects, mockResult, dailyPracticeCount, hubContent] = await Promise.all([
     fetchExamSubjects(categorySlug),
     fetchActiveMockTests(getSupabaseServer(false), categorySlug).catch(() => ({ data: [] })),
     fetchDailyPracticeCount(categorySlug),
+    fetchExamHubContent(categorySlug),
   ]);
 
   const mocks = mockResult?.data || [];
@@ -44,5 +47,8 @@ export async function fetchHubPageData(categorySlug) {
     mockTestCount: mocks.length,
     topicMockCount,
     dailyPracticeCount,
+    hubContent,
   };
 }
+
+export const fetchHubPageData = cache(fetchHubPageDataUncached);

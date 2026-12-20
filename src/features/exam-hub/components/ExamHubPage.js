@@ -52,6 +52,8 @@ export default function ExamHubPage({
   mockTestCount = 0,
   topicMockCount = 0,
   dailyPracticeCount = 0,
+  hasHubArticle = false,
+  children = null,
 }) {
   const { user } = useAuth();
   const [search, setSearch] = useState('');
@@ -146,13 +148,30 @@ export default function ExamHubPage({
                       </Link>
                     ) : null}
                   </div>
-                  <Link
-                    href="/exams"
-                    className="mt-2 inline-flex items-center gap-1 text-xs font-medium text-neutral-400 hover:text-neutral-700 transition-colors"
-                  >
-                    Browse all exams
-                    <ArrowRight className="w-3 h-3" />
-                  </Link>
+                  <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1">
+                    <Link
+                      href="/exams"
+                      className="inline-flex items-center gap-1 text-xs font-medium text-neutral-400 hover:text-neutral-700 transition-colors"
+                    >
+                      Browse all exams
+                      <ArrowRight className="w-3 h-3" />
+                    </Link>
+                    {hasHubArticle ? (
+                      <button
+                        type="button"
+                        onClick={() =>
+                          document.getElementById('exam-guide')?.scrollIntoView({
+                            behavior: 'smooth',
+                            block: 'start',
+                          })
+                        }
+                        className="inline-flex items-center gap-1 text-xs font-medium text-neutral-400 hover:text-neutral-700 transition-colors"
+                      >
+                        Exam guide
+                        <ArrowRight className="w-3 h-3" />
+                      </button>
+                    ) : null}
+                  </div>
 
                   <div className="mt-5 sm:mt-6 pt-5 border-t border-neutral-100">
                     <ExamHubQuickStats
@@ -239,6 +258,8 @@ export default function ExamHubPage({
           )}
         </div>
       </section>
+
+      {children}
 
       <section className="pb-20 md:pb-16">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">

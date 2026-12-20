@@ -9,6 +9,7 @@ import MetaDataJobs from '@/components/ui/Seo';
 import { ArrowLeft, AlertCircle, GraduationCap, Plus, Save } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { parseJsonResponse, toastPromise } from '@/lib/toastAsync';
+import ExamHubContentModal from '@/features/admin/components/exams/ExamHubContentModal';
 
 function daysUntil(dateStr) {
   if (!dateStr) return null;
@@ -21,7 +22,7 @@ function daysUntil(dateStr) {
   return Math.round((exam.getTime() - today.getTime()) / 86400000);
 }
 
-function ExamRow({ exam, categories, onSave, onToggleActive }) {
+function ExamRow({ exam, categories, onSave, onToggleActive, onEditHub }) {
   const [examDate, setExamDate] = useState(exam.exam_date || '');
   const [label, setLabel] = useState(exam.exam_date_label || '');
   const [visible, setVisible] = useState(exam.exam_date_visible !== false);
@@ -115,8 +116,19 @@ function ExamRow({ exam, categories, onSave, onToggleActive }) {
               {(Number(exam.question_count) || 0).toLocaleString()} questions
               {exam.category ? ` · ${exam.category}` : ''}
             </p>
+            {exam.description ? (
+              <p className="text-xs text-neutral-500 mt-1 line-clamp-2">{exam.description}</p>
+            ) : null}
           </div>
         </div>
+        <div className="flex items-center gap-2 shrink-0">
+        <button
+          type="button"
+          onClick={() => onEditHub(exam)}
+          className="rounded-xl border border-neutral-200 bg-white px-2.5 py-1.5 text-[11px] font-semibold text-neutral-700 hover:bg-neutral-50"
+        >
+          Hub article & SEO
+        </button>
         <button
           type="button"
           onClick={() => onToggleActive(exam.slug, !exam.is_active)}
@@ -136,6 +148,7 @@ function ExamRow({ exam, categories, onSave, onToggleActive }) {
             }`}
           />
         </button>
+        </div>
       </div>
 
       <label className="block text-xs text-neutral-600">
@@ -247,6 +260,7 @@ export default function AdminPlatformExamsPage() {
   const [statusFilter, setStatusFilter] = useState('all');
   const [categoryFilter, setCategoryFilter] = useState('all');
   const [creating, setCreating] = useState(false);
+  const [hubEditorExam, setHubEditorExam] = useState(null);
   const [draft, setDraft] = useState({
     slug: '',
     name: '',
@@ -436,7 +450,8 @@ export default function AdminPlatformExamsPage() {
       </h1>
       <p className="text-sm text-neutral-600 mt-2 mb-6">
         Add exams from the question bank or by hand. Toggle active to show or hide an exam on
-        the homepage and public catalog. Group them with a category so the catalog stays organized.
+        the homepage and public catalog. Use Hub article & SEO to edit the guide shown on each
+        exam page.
       </p>
 
       <datalist id="platform-exam-categories">
@@ -561,6 +576,10 @@ export default function AdminPlatformExamsPage() {
           <code className="text-xs bg-white px-1 rounded">
             supabase/migrations/add_examtracker_counts_by_slug.sql
           </code>
+          . For hub articles and SEO fields run{' '}
+          <code className="text-xs bg-white px-1 rounded">
+            supabase/migrations/setup_exam_hub_content.sql
+          </code>
           .
         </div>
       )}
@@ -645,10 +664,29 @@ export default function AdminPlatformExamsPage() {
                 categories={categories}
                 onSave={saveExam}
                 onToggleActive={toggleActive}
+                onEditHub={setHubEditorExam}
               />
             ))}
         </ul>
       )}
+
+      <ExamHubContentModal
+        exam={hubEditorExam}
+        open={Boolean(hubEditorExam)}
+        onClose={() => setHubEditorExam(null)}
+        onSaved={(data) => {
+          if (data?.exam?.slug) {
+            setExams((prev) =>
+              prev.map((exam) =>
+                exam.slug === data.exam.slug
+                  ? { ...exam, description: data.exam.description }
+                  : exam
+              )
+            );
+          }
+          toast.success('Hub article saved');
+        }}
+      />
     </div>
   );
 }

@@ -68,6 +68,9 @@ export function useYouTubeProgress({
   beaconToken = null,
   trackProgress = true,
   onMilestone,
+  persistUrl = '/api/og-trackers/progress',
+  persistBeaconUrl = '/api/og-trackers/progress/beacon',
+  playerVars = null,
 }) {
   const videoId = extractYouTubeVideoId(videoIdRaw);
   const reactId = useId().replace(/:/g, '');
@@ -92,6 +95,16 @@ export function useYouTubeProgress({
   const [ready, setReady] = useState(false);
   const [error, setError] = useState(null);
   const [percent, setPercent] = useState(initialPercent);
+  const [duration, setDuration] = useState(0);
+
+  const readDuration = useCallback((player) => {
+    try {
+      const next = Number(player?.getDuration?.() || 0);
+      if (Number.isFinite(next) && next > 0) setDuration(next);
+    } catch {
+      /* player may not be ready */
+    }
+  }, []);
 
   useEffect(() => {
     onMilestoneRef.current = onMilestone;
@@ -124,21 +137,26 @@ export function useYouTubeProgress({
     const status = newPercent >= 90 ? 'COMPLETED' : 'IN_PROGRESS';
     onMilestoneRef.current?.({ percent: newPercent, status });
 
-    if (useBeacon && typeof navigator !== 'undefined' && navigator.sendBeacon) {
+    if (
+      useBeacon &&
+      persistBeaconUrl &&
+      typeof navigator !== 'undefined' &&
+      navigator.sendBeacon
+    ) {
       const payload = JSON.stringify({
         token: beaconTokenRef.current,
         resourceId,
         percentWatched: newPercent,
       });
       navigator.sendBeacon(
-        '/api/og-trackers/progress/beacon',
+        persistBeaconUrl,
         new Blob([payload], { type: 'application/json' })
       );
       return;
     }
 
     try {
-      await fetch('/api/og-trackers/progress', {
+      await fetch(persistUrl, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         credentials: 'include',
@@ -151,7 +169,7 @@ export function useYouTubeProgress({
     } catch (err) {
       console.error('useYouTubeProgress persist', err);
     }
-  }, [resourceId]);
+  }, [resourceId, persistUrl, persistBeaconUrl]);
 
   const checkMilestones = useCallback(() => {
     const player = playerRef.current;
@@ -165,6 +183,7 @@ export function useYouTubeProgress({
     } catch {
       return;
     }
+    if (duration > 0) setDuration(duration);
     if (!duration || duration <= 0) return;
 
     const pct = Math.min(100, Math.floor((current / duration) * 100));
@@ -214,11 +233,13 @@ export function useYouTubeProgress({
     if (!videoId) {
       setError(videoIdRaw ? 'Invalid YouTube video ID or URL' : 'No video configured');
       setReady(false);
+      setDuration(0);
       return undefined;
     }
 
     setError(null);
     setReady(false);
+    setDuration(0);
     let cancelled = false;
     const pendingSeekTimers = [];
     const clearPendingSeek = () => {
@@ -321,22 +342,53 @@ export function useYouTubeProgress({
 
         const startFloor = Math.floor(Number(startSecondsRef.current) || 0);
 
+        const mountEl = document.getElementById(mountId);
+        const box = mountEl?.parentElement;
+        const startWidth = Math.max(1, Math.round(box?.clientWidth || mountEl?.clientWidth || 640));
+        const startHeight = Math.max(1, Math.round(box?.clientHeight || mountEl?.clientHeight || 360));
+
+        const fitPlayer = () => {
+          const player = playerRef.current;
+          const iframe = player?.getIframe?.();
+          const host = iframe?.parentElement || box;
+          if (!player?.setSize || !host) return;
+          const width = Math.round(host.clientWidth);
+          const height = Math.round(host.clientHeight);
+          if (width > 0 && height > 0) {
+            try {
+              player.setSize(width, height);
+            } catch {
+              /* player may already be destroyed */
+            }
+          }
+        };
+
         playerRef.current = new YT.Player(mountId, {
           videoId,
-          width: '100%',
-          height: '100%',
+          width: startWidth,
+          height: startHeight,
           playerVars: {
             rel: 0,
             modestbranding: 1,
             playsinline: 1,
+            controls: 1,
+            fs: 1,
             origin: typeof window !== 'undefined' ? window.location.origin : undefined,
             ...(startFloor > 0 ? { start: startFloor } : {}),
+            ...(playerVars && typeof playerVars === 'object' ? playerVars : {}),
           },
           events: {
             onReady: (event) => {
               if (cancelled) return;
               setReady(true);
+              fitPlayer();
+              readDuration(event?.target);
               resumeFromSaved(event?.target);
+              pendingSeekTimers.push(
+                setTimeout(() => {
+                  if (!cancelled) readDuration(event?.target);
+                }, 400)
+              );
             },
             onError: (event) => {
               if (!cancelled) {
@@ -376,9 +428,48 @@ export function useYouTubeProgress({
 
     document.addEventListener('visibilitychange', onVisibility);
 
+    const host = document.getElementById(mountId)?.parentElement;
+    const resizeObserver =
+      host && typeof ResizeObserver !== 'undefined'
+        ? new ResizeObserver(() => {
+            const player = playerRef.current;
+            const iframe = player?.getIframe?.();
+            const box = iframe?.parentElement || host;
+            if (!player?.setSize || !box) return;
+            const width = Math.round(box.clientWidth);
+            const height = Math.round(box.clientHeight);
+            if (width > 0 && height > 0) {
+              try {
+                player.setSize(width, height);
+              } catch {
+                /* ignore */
+              }
+            }
+          })
+        : null;
+    if (host && resizeObserver) resizeObserver.observe(host);
+    const onResize = () => {
+      const player = playerRef.current;
+      const iframe = player?.getIframe?.();
+      const box = iframe?.parentElement || host;
+      if (!player?.setSize || !box) return;
+      const width = Math.round(box.clientWidth);
+      const height = Math.round(box.clientHeight);
+      if (width > 0 && height > 0) {
+        try {
+          player.setSize(width, height);
+        } catch {
+          /* ignore */
+        }
+      }
+    };
+    window.addEventListener('resize', onResize);
+
     return () => {
       cancelled = true;
       clearPendingSeek();
+      resizeObserver?.disconnect();
+      window.removeEventListener('resize', onResize);
       document.removeEventListener('visibilitychange', onVisibility);
       clearTick();
       flushCurrent(true);
@@ -394,5 +485,5 @@ export function useYouTubeProgress({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [videoId, mountId]);
 
-  return { mountId, ready, percent, error, videoId };
+  return { mountId, ready, percent, error, videoId, duration };
 }

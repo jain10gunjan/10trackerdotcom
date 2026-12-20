@@ -11,7 +11,7 @@ import { motion, AnimatePresence } from "framer-motion";
 import { createClient } from "@supabase/supabase-js";
 import { applyProgressUserFilter } from "@/lib/progressIdentity";
 import toast from "react-hot-toast";
-import { useParams } from "next/navigation";
+import { useParams, useRouter } from "next/navigation";
 import Link from "next/link";
 import dynamic from "next/dynamic";
 import {
@@ -21,6 +21,13 @@ import {
 import { useAuth } from "@/context/AuthContext";
 import ExamSubpageHeader from "@/features/exam-hub/components/ExamSubpageHeader";
 import { getCachedData, invalidateCache } from "@/lib/utils/apiCache";
+import LectureStudyList from "@/features/lectures/components/LectureStudyList";
+import LecturePickerModal from "@/features/lectures/components/LecturePickerModal";
+import {
+  lectureItemKindForCategory,
+  lectureItemSlug,
+  lectureWatchPath,
+} from "@/features/lectures/lib/lectureSlug";
 
 // ─── Lazy-loaded components ───────────────────────────────────────────────────
 const Alert        = dynamic(() => import("@/components/ui/Alert"),  { ssr: false });
@@ -283,6 +290,7 @@ ProgressSidebarContent.displayName = "ProgressSidebarContent";
 // =============================================================================
 const Examtracker = () => {
   const { category, subject } = useParams();
+  const router = useRouter();
   const { user, setShowAuthModal } = useAuth();
 
   // ── Derived constants ────────────────────────────────────────────────────────
@@ -315,6 +323,9 @@ const Examtracker = () => {
   const [isLoading,         setIsLoading]         = useState(true);
   const [isRefreshing,      setIsRefreshing]      = useState(false);
   const [showMobileOptions, setShowMobileOptions] = useState(false);
+  const [lectureItems,      setLectureItems]      = useState({});
+  const [pickerRow,         setPickerRow]         = useState(null);
+  const [savingLectureId,   setSavingLectureId]   = useState(null);
 
   const searchInputRef = useRef(null);
 
@@ -371,6 +382,21 @@ const Examtracker = () => {
     },
     [cacheKeyContent, encodedCategory]
   );
+
+  const fetchLectures = useCallback(async () => {
+    if (!category || !subject) return;
+    try {
+      const res = await fetch(
+        `/api/lectures?category=${encodeURIComponent(category)}&subject=${encodeURIComponent(subject)}`,
+        { credentials: "include" }
+      );
+      const json = await res.json();
+      if (json?.success) setLectureItems(json.items || {});
+      else setLectureItems({});
+    } catch {
+      setLectureItems({});
+    }
+  }, [category, subject]);
 
   const fetchChaptersWithTopics = useCallback(
     async (forceRefresh = false) => {
@@ -525,6 +551,10 @@ const Examtracker = () => {
     else fetchChaptersWithTopics(false);
   }, [isGateExam, fetchGateData, fetchChaptersWithTopics]);
 
+  useEffect(() => {
+    fetchLectures();
+  }, [fetchLectures, user?.email]);
+
   // ── User change — force-refresh progress ─────────────────────────────────────
   useEffect(() => {
     if (user?.id) {
@@ -619,8 +649,9 @@ const Examtracker = () => {
       fetchUserProgress(user, true);
     }
 
+    fetchLectures();
     toast.success("Data refreshed!");
-  }, [isGateExam, fetchGateData, fetchChaptersWithTopics, user?.id, cacheKeyProgress, fetchUserProgress]);
+  }, [isGateExam, fetchGateData, fetchChaptersWithTopics, user?.id, cacheKeyProgress, fetchUserProgress, fetchLectures]);
 
   // ==========================================================================
   // DERIVED DATA
@@ -836,6 +867,161 @@ const Examtracker = () => {
     ? filteredAndSortedTopics.length
     : filteredAndSortedChapters.length;
 
+  const lectureLookup = useCallback(
+    (slug) => lectureItems[lectureItemSlug(slug)] || lectureItems[slug] || null,
+    [lectureItems]
+  );
+
+  const studyRows = useMemo(() => {
+    const itemKind = lectureItemKindForCategory(category);
+    if (isGateExam) {
+      return filteredAndSortedTopics.map((topic) => {
+        const tp = pickProgress(
+          userProgress,
+          topic.title,
+          slugifyKey(topic.title),
+          normalizeKey(topic.title)
+        ) || { completedQuestions: [], correctAnswers: [], points: 0 };
+        const completedCnt = tp.completedQuestions?.length || 0;
+        const correctCnt = tp.correctAnswers?.length || 0;
+        const pct = topic.count ? Math.round((completedCnt / topic.count) * 100) : 0;
+        const done = completedCnt === topic.count && topic.count > 0;
+        const accuracy = completedCnt > 0 ? Math.round((correctCnt / completedCnt) * 100) : 0;
+        const itemSlug = lectureItemSlug(topic.title);
+        return {
+          key: topic.uniqueId,
+          title: toTitleCase(topic.title),
+          subtitle: topic.parentSubject,
+          completedCount: completedCnt,
+          totalCount: topic.count,
+          progressPercentage: pct,
+          isCompleted: done,
+          accuracy,
+          practiceHref: `/${category}/practice/${topic.title}`,
+          lectureHref: lectureWatchPath({ category, subject, itemKind, itemSlug }),
+          itemKind,
+          itemSlug,
+          lecture: lectureLookup(itemSlug) || lectureLookup(topic.title),
+          extra:
+            completedCnt > 0 ? (
+              <div className="flex flex-wrap gap-1.5 text-xs text-neutral-600">
+                <Pill label="Points" value={tp.points} />
+                <Pill label="Correct" value={correctCnt} />
+              </div>
+            ) : null,
+        };
+      });
+    }
+
+    return filteredAndSortedChapters.map((chapter) => {
+      const chapterKey = chapter.slug || chapter.title;
+      const chapterSlug = chapter.slug || chapter.title.toLowerCase().replace(/\s+/g, "-");
+      const cp = chapterProgressMap[chapterKey] || {
+        totalQuestions: chapter.count || 0,
+        completedQuestions: 0,
+        correctAnswers: 0,
+        completedTopics: 0,
+        totalTopics: 0,
+        progressPercentage: 0,
+        accuracy: 0,
+        isCompleted: false,
+      };
+      return {
+        key: chapterKey,
+        title: toTitleCase(chapter.title),
+        subtitle: chapter.subject || formattedSubject,
+        completedCount: cp.completedQuestions,
+        totalCount: cp.totalQuestions || chapter.count || 0,
+        progressPercentage: cp.progressPercentage,
+        isCompleted: cp.isCompleted,
+        accuracy: cp.accuracy,
+        practiceHref: `/${category}/${subject}/${chapterSlug}/practice`,
+        lectureHref: lectureWatchPath({
+          category,
+          subject,
+          itemKind,
+          itemSlug: chapterSlug,
+        }),
+        itemKind,
+        itemSlug: lectureItemSlug(chapterSlug),
+        lecture: lectureLookup(chapterSlug) || lectureLookup(chapter.title),
+        extra:
+          cp.completedQuestions > 0 ? (
+            <div className="flex items-center justify-between text-xs text-neutral-500">
+              <span>Correct: {cp.correctAnswers}</span>
+              <span>
+                Topics: {cp.completedTopics}/{cp.totalTopics}
+              </span>
+            </div>
+          ) : null,
+      };
+    });
+  }, [
+    isGateExam,
+    filteredAndSortedTopics,
+    filteredAndSortedChapters,
+    userProgress,
+    chapterProgressMap,
+    category,
+    subject,
+    formattedSubject,
+    lectureLookup,
+  ]);
+
+  const lectureStats = useMemo(() => {
+    const withLectures = studyRows.filter((row) => row.lecture?.resources?.length);
+    const done = withLectures.filter((row) => (row.lecture?.lecturePercent || 0) >= 90).length;
+    return { total: withLectures.length, done };
+  }, [studyRows]);
+
+  const handleLecture = useCallback(
+    (row) => {
+      if (!row.lecture?.resources?.length) return;
+      if (user && !row.lecture.choiceResourceId) {
+        setPickerRow(row);
+        return;
+      }
+      router.push(row.lectureHref);
+    },
+    [router, user]
+  );
+
+  const saveLectureChoice = useCallback(
+    async (resource) => {
+      if (!pickerRow) return;
+      if (!user) {
+        setShowAuthModal(true);
+        return;
+      }
+      setSavingLectureId(resource.id);
+      try {
+        const res = await fetch("/api/lectures/choice", {
+          method: "POST",
+          credentials: "include",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            category,
+            subject,
+            itemKind: pickerRow.itemKind,
+            itemSlug: pickerRow.itemSlug,
+            resourceId: resource.id,
+          }),
+        });
+        const json = await res.json();
+        if (!res.ok || !json.success) throw new Error(json.error || "Could not save lecture choice");
+        const href = pickerRow.lectureHref;
+        setPickerRow(null);
+        await fetchLectures();
+        router.push(href);
+      } catch (err) {
+        toast.error(err.message || "Could not save lecture choice");
+      } finally {
+        setSavingLectureId(null);
+      }
+    },
+    [pickerRow, user, setShowAuthModal, category, subject, fetchLectures, router]
+  );
+
   // ==========================================================================
   // LOADING
   // ==========================================================================
@@ -941,7 +1127,7 @@ const Examtracker = () => {
                       <p className="text-[11px] font-semibold text-neutral-400 uppercase tracking-widest mb-3">
                         Snapshot
                       </p>
-                      <div className="grid grid-cols-3 gap-2 sm:gap-3 mb-4">
+                      <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 sm:gap-3 mb-4">
                         {[
                           {
                             value: isGateExam ? allSubtopics.length : chapters.length,
@@ -950,6 +1136,11 @@ const Examtracker = () => {
                           },
                           { value: snapshotTotalQuestions, label: "Questions", color: "text-blue-600" },
                           { value: `${aggregateProgress.completionPercentage}%`, label: "Done", color: "text-green-600" },
+                          {
+                            value: lectureStats.total ? `${lectureStats.done}/${lectureStats.total}` : "—",
+                            label: "Lectures",
+                            color: "text-red-600",
+                          },
                         ].map(({ value, label, color }) => (
                           <div key={label} className="rounded-xl bg-neutral-50 border border-neutral-100 px-3 py-3 text-center">
                             <p className={`text-lg sm:text-xl font-bold tabular-nums ${color}`}>{value}</p>
@@ -1105,77 +1296,8 @@ const Examtracker = () => {
                 initial={{ opacity: 0, y: 8 }}
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ duration: 0.25 }}
-                className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-4 sm:gap-5"
               >
-                {isGateExam
-                  ? filteredAndSortedTopics.map((topic) => {
-                      const tp = pickProgress(
-                        userProgress,
-                        topic.title,
-                        slugifyKey(topic.title),
-                        normalizeKey(topic.title)
-                      ) || { completedQuestions: [], correctAnswers: [], points: 0 };
-
-                      const completedCnt = tp.completedQuestions?.length || 0;
-                      const correctCnt   = tp.correctAnswers?.length    || 0;
-                      const pct          = topic.count ? Math.round((completedCnt / topic.count) * 100) : 0;
-                      const done         = completedCnt === topic.count && topic.count > 0;
-                      const accuracy     = completedCnt > 0 ? Math.round((correctCnt / completedCnt) * 100) : 0;
-
-                      return (
-                        <TopicCard
-                          key={topic.uniqueId}
-                          title={toTitleCase(topic.title)}
-                          subtitle={topic.parentSubject}
-                          completedCount={completedCnt}
-                          totalCount={topic.count}
-                          progressPercentage={pct}
-                          isCompleted={done}
-                          accuracy={accuracy}
-                          href={`/${category}/practice/${topic.title}`}
-                          extra={
-                            completedCnt > 0 && (
-                              <div className="flex flex-wrap gap-1.5 text-xs text-neutral-600">
-                                <Pill label="Points" value={tp.points} />
-                                <Pill label="Correct" value={correctCnt} />
-                              </div>
-                            )
-                          }
-                        />
-                      );
-                    })
-                  : filteredAndSortedChapters.map((chapter) => {
-                      const chapterKey  = chapter.slug || chapter.title;
-                      const chapterSlug = chapter.slug || chapter.title.toLowerCase().replace(/\s+/g, "-");
-                      const cp          = chapterProgressMap[chapterKey] || {
-                        totalQuestions: chapter.count || 0,
-                        completedQuestions: 0, correctAnswers: 0,
-                        completedTopics: 0, totalTopics: 0,
-                        progressPercentage: 0, accuracy: 0, isCompleted: false,
-                      };
-
-                      return (
-                        <TopicCard
-                          key={chapterKey}
-                          title={toTitleCase(chapter.title)}
-                          subtitle={chapter.subject || formattedSubject}
-                          completedCount={cp.completedQuestions}
-                          totalCount={cp.totalQuestions || chapter.count || 0}
-                          progressPercentage={cp.progressPercentage}
-                          isCompleted={cp.isCompleted}
-                          accuracy={cp.accuracy}
-                          href={`/${category}/${subject}/${chapterSlug}/practice`}
-                          extra={
-                            cp.completedQuestions > 0 && (
-                              <div className="flex items-center justify-between text-xs text-neutral-500">
-                                <span>Correct: {cp.correctAnswers}</span>
-                                <span>Topics: {cp.completedTopics}/{cp.totalTopics}</span>
-                              </div>
-                            )
-                          }
-                        />
-                      );
-                    })}
+                <LectureStudyList rows={studyRows} onLecture={handleLecture} />
               </motion.div>
 
               {/* Empty state */}
@@ -1216,6 +1338,16 @@ const Examtracker = () => {
             </div>
           </div>
         </div>
+
+        <LecturePickerModal
+          open={Boolean(pickerRow)}
+          title={pickerRow?.title}
+          resources={pickerRow?.lecture?.resources || []}
+          choiceResourceId={pickerRow?.lecture?.choiceResourceId}
+          savingId={savingLectureId}
+          onClose={() => setPickerRow(null)}
+          onChoose={saveLectureChoice}
+        />
 
         {/* Mobile FAB */}
         <div className="md:hidden fixed bottom-6 right-5 z-30">
