@@ -34,6 +34,9 @@ const ALLOWED_KEYS = new Set([
   "chapter",
   "order_index",
   "directionHTML",
+  "lang_hi_direction_html",
+  "set_id",
+  "set_order",
   "status",
   "published_at",
   "published_by",
@@ -151,6 +154,16 @@ export function normalizeRow(raw, defaults = {}, options = {}) {
   if (out.order_index !== undefined && out.order_index !== null) {
     const o = Number(out.order_index);
     out.order_index = Number.isFinite(o) ? o : out.order_index;
+  }
+  if (out.set_id !== undefined) {
+    out.set_id = String(out.set_id).trim() || null;
+  }
+  if (out.set_order !== undefined) {
+    const so = Number(out.set_order);
+    if (!Number.isInteger(so) || so < 1) {
+      return { ok: false, error: `Invalid set_order "${out.set_order}" for _id=${out._id} (use 1, 2, 3…)` };
+    }
+    out.set_order = so;
   }
 
   if (!out.question || String(out.question).trim() === "") {

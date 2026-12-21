@@ -674,6 +674,12 @@ const QuestionCard = memo(({ question, category, index, lang = 'en', onAnswer, o
                 }
                 return (
                   <>
+                    {questionData.set_id ? (
+                      <div className="px-2.5 py-1 rounded-lg bg-blue-50 text-xs font-semibold text-blue-700 border border-blue-200/70">
+                        {lang === "hi" ? "अनुच्छेद सेट" : "Passage set"}
+                        {questionData.set_order ? ` · ${lang === "hi" ? "भाग" : "part"} ${questionData.set_order}` : ""}
+                      </div>
+                    ) : null}
                     {yearLabel ? (
                       <div className="px-2.5 py-1 rounded-lg bg-white/80 text-xs font-semibold text-gray-700 border border-gray-200/60 max-w-full truncate" title={yearLabel}>
                         {yearLabel}
@@ -1169,7 +1175,7 @@ const QuestionCard = memo(({ question, category, index, lang = 'en', onAnswer, o
         );
       })()}
     </motion.div>
-  ), [state, question, isEditing, isAdmin, onStartEditing, handleOptionClick, handleLinkedOptionClick, handleSubmit, handleSkip, handleSaveEdit, getDifficultyColor, jsonLd, config, isCompleted, quizLayout, embedded, richLayout, isLinkedSet, linkedSet, linkedCorrectLetters, linkedAllSelected, interactionBlocked, inlineAnswerMode, mayViewSolution, category, normalizeBreaks, hideSolution, flagged, onToggleFlag, questionId, requireAuth, user, onRequireAuth, skipMathJaxContext, isGate]);
+  ), [state, question, isEditing, isAdmin, onStartEditing, handleOptionClick, handleLinkedOptionClick, handleSubmit, handleSkip, handleSaveEdit, getDifficultyColor, jsonLd, config, isCompleted, quizLayout, embedded, richLayout, isLinkedSet, linkedSet, linkedCorrectLetters, linkedAllSelected, interactionBlocked, inlineAnswerMode, mayViewSolution, category, normalizeBreaks, hideSolution, flagged, onToggleFlag, questionId, requireAuth, user, onRequireAuth, skipMathJaxContext, isGate, lang]);
 
   const reportModal = state.showReportForm && portalMounted
     ? createPortal(

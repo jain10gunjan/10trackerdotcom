@@ -7,6 +7,11 @@ import {
   formatAdminDbError,
   SUPABASE_ADMIN_SETUP_HINT,
 } from '@/lib/supabaseAdmin';
+import { expandToWholeSets } from '@/lib/questionSets';
+
+function setNote(added) {
+  return added > 0 ? ` (${added} added to keep passage sets whole)` : '';
+}
 
 export async function POST(request) {
   const { isAdmin, userEmail, error: authError } = await verifyAdminAuth();
@@ -40,6 +45,17 @@ export async function POST(request) {
         const category = getCategoryVariants(examCategory)[0] || String(examCategory).toUpperCase();
         const topicMeta = selectedTopic || selectedCategory || 'general';
         const subjectMeta = selectedSubject || 'general';
+        const metaFor = (questionId) => ({
+          question_id: questionId,
+          subject: subjectMeta,
+          topic: topicMeta,
+          difficulty: 'medium',
+        });
+        const { items: yearItems, added: yearAdded } = await expandToWholeSets(
+          supabase,
+          questionIds.map(metaFor),
+          (row) => metaFor(row._id)
+        );
 
         // Insert test into mock_tests table
         const { data: insertData, error: insertError } = await supabase
@@ -48,7 +64,7 @@ export async function POST(request) {
             name: testConfig.testName,
             description: `Year-wise test for ${selectedYear || 'all years'}`,
             duration: testConfig.duration,
-            total_questions: questionIds.length,
+            total_questions: yearItems.length,
             difficulty: 'mixed',
             is_active: true,
             created_by: userEmail || 'admin',
@@ -61,7 +77,7 @@ export async function POST(request) {
           console.error('Test data being inserted:', {
             name: testConfig.testName,
             category,
-            questionCount: questionIds.length,
+            questionCount: yearItems.length,
           });
           return NextResponse.json({ 
             success: false, 
@@ -73,13 +89,13 @@ export async function POST(request) {
         const insertedTestId = insertData[0].id;
 
         // Create test questions mapping
-        const testQuestions = questionIds.map((questionId, index) => ({
+        const testQuestions = yearItems.map((item, index) => ({
           test_id: insertedTestId,
-          question_id: questionId,
+          question_id: item.question_id,
           question_order: index + 1,
-          subject: subjectMeta,
-          topic: topicMeta,
-          difficulty: 'medium'
+          subject: item.subject,
+          topic: item.topic,
+          difficulty: item.difficulty,
         }));
 
         // Insert test questions into mock_test_questions table
@@ -99,14 +115,14 @@ export async function POST(request) {
           });
         }
 
-        console.log(`Successfully created test "${testConfig.testName}" with ${questionIds.length} questions`);
+        console.log(`Successfully created test "${testConfig.testName}" with ${yearItems.length} questions`);
         
         return NextResponse.json({
           success: true,
           testId: insertedTestId,
           testName: testConfig.testName,
-          questionCount: questionIds.length,
-          message: `Test "${testConfig.testName}" created successfully with ${questionIds.length} questions`
+          questionCount: yearItems.length,
+          message: `Test "${testConfig.testName}" created successfully with ${yearItems.length} questions${setNote(yearAdded)}`
         });
 
       } catch (dbError) {
@@ -165,13 +181,17 @@ export async function POST(request) {
         );
       }
 
-      const testQuestionsPayload = rows.map((q, index) => ({
+      const topicItem = (q) => ({
         question_id: q._id,
-        question_order: index + 1,
         subject: q.subject || subject || 'Unknown',
         topic: q.topic || topic,
         difficulty: q.difficulty || 'medium',
-      }));
+      });
+      const { items: testQuestionsPayload, added: topicAdded } = await expandToWholeSets(
+        supabase,
+        rows.map(topicItem),
+        topicItem
+      );
 
       const insertPayload = {
         name: testName,
@@ -202,10 +222,10 @@ export async function POST(request) {
       }
 
       const { error: questionsError } = await supabase.from('mock_test_questions').insert(
-        testQuestionsPayload.map((q) => ({
+        testQuestionsPayload.map((q, index) => ({
           test_id: savedTest.id,
           question_id: q.question_id,
-          question_order: q.question_order,
+          question_order: index + 1,
           subject: q.subject,
           topic: q.topic,
           difficulty: q.difficulty,
@@ -225,7 +245,7 @@ export async function POST(request) {
         testId: savedTest.id,
         testName: savedTest.name,
         questionCount: testQuestionsPayload.length,
-        message: `Topic test "${savedTest.name}" created with ${testQuestionsPayload.length} questions`,
+        message: `Topic test "${savedTest.name}" created with ${testQuestionsPayload.length} questions${setNote(topicAdded)}`,
       });
     }
 
@@ -243,6 +263,17 @@ export async function POST(request) {
         getCategoryVariants(examCategory)[0] ||
         String(examCategory || '').toUpperCase();
 
+      const { items: mockItems, added: mockAdded } = await expandToWholeSets(
+        supabase,
+        testQuestions,
+        (row) => ({
+          question_id: row._id,
+          subject: row.subject || 'Unknown',
+          topic: row.topic || '',
+          difficulty: row.difficulty || 'medium',
+        })
+      );
+
       const desc = String(testData.description || '').trim();
       const isTopicWise =
         desc.toLowerCase().startsWith('topic-wise test') ||
@@ -251,7 +282,7 @@ export async function POST(request) {
       const payload = {
         ...testData,
         category,
-        total_questions: testQuestions.length,
+        total_questions: mockItems.length,
         created_by: testData.created_by || userEmail || 'admin',
         description: desc || (isTopicWise ? 'Topic-wise test' : testData.description),
         creation_mode: isTopicWise ? 'topic_auto' : testData.creation_mode,
@@ -275,10 +306,10 @@ export async function POST(request) {
         );
       }
 
-      const rows = testQuestions.map((q, index) => ({
+      const rows = mockItems.map((q, index) => ({
         test_id: savedTest.id,
         question_id: q.question_id,
-        question_order: q.question_order ?? index + 1,
+        question_order: mockAdded > 0 ? index + 1 : q.question_order ?? index + 1,
         subject: q.subject || 'Unknown',
         topic: q.topic || '',
         difficulty: q.difficulty || 'medium',
@@ -300,7 +331,7 @@ export async function POST(request) {
         testId: savedTest.id,
         testName: savedTest.name,
         questionCount: rows.length,
-        message: `Test "${savedTest.name}" created successfully with ${rows.length} questions`,
+        message: `Test "${savedTest.name}" created successfully with ${rows.length} questions${setNote(mockAdded)}`,
       });
     }
 

@@ -289,14 +289,27 @@ const Pagetracker = memo(() => {
 
     setIsLoadingQuestions(true);
     try {
-      const { data, error } = await supabase
-        .from("examtracker").select("_id, question, options_A, options_B, options_C, options_D, correct_option, solution, solutiontext, difficulty, year, subject, order_index, directionHTML, topic").or('verification_status.is.null,verification_status.not.in.(unpublished_draft,publish_rejected)')
-        .eq("topic", pagetopic)
-        .eq("category", category.toUpperCase())
-        .eq("difficulty", difficulty)
-        .order("order_index", { ascending: true })
-        .range((page - 1) * QUESTIONS_PER_PAGE, page * QUESTIONS_PER_PAGE - 1);
+      const baseCols = "_id, question, options_A, options_B, options_C, options_D, correct_option, solution, solutiontext, difficulty, year, subject, order_index, directionHTML, topic";
+      const runPage = (withSets) => {
+        let query = supabase
+          .from("examtracker").select(withSets ? `${baseCols}, set_id, set_order` : baseCols).or('verification_status.is.null,verification_status.not.in.(unpublished_draft,publish_rejected)')
+          .eq("topic", pagetopic)
+          .eq("category", category.toUpperCase())
+          .eq("difficulty", difficulty)
+          .order("order_index", { ascending: true });
+        if (withSets) {
+          query = query
+            .order("set_id", { ascending: true, nullsFirst: true })
+            .order("set_order", { ascending: true, nullsFirst: true })
+            .order("_id", { ascending: true });
+        }
+        return query.range((page - 1) * QUESTIONS_PER_PAGE, page * QUESTIONS_PER_PAGE - 1);
+      };
 
+      let { data, error } = await runPage(true);
+      if (error && (error.code === "42703" || /set_id|set_order|does not exist/i.test(error.message || ""))) {
+        ({ data, error } = await runPage(false));
+      }
       if (error) throw error;
 
       const questionsData = data || [];

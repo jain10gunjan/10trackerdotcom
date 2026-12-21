@@ -17,6 +17,7 @@ import {
   ArrowRight,
   Sparkles,
   ClipboardCheck,
+  Link2,
 } from "lucide-react";
 
 const CARDS = [
@@ -68,6 +69,13 @@ const CARDS = [
     desc: "Import many rows into Supabase examtracker via JSON — batched & validated.",
     icon: Database,
     accent: "from-violet-600 to-indigo-600",
+  },
+  {
+    href: "/admin/linked-sets",
+    title: "Linked sets (passages)",
+    desc: "Find passage-based questions in any exam and link them into ordered sets.",
+    icon: Link2,
+    accent: "from-sky-600 to-blue-600",
   },
   {
     href: "/admin/articles",

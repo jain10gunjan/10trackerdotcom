@@ -20,6 +20,7 @@ import {
   Sparkles,
   ClipboardCheck,
   Youtube,
+  Link2,
 } from "lucide-react";
 import { useAuth } from "@/context/AuthContext";
 
@@ -34,6 +35,7 @@ const NAV_ALL = [
   { href: "/admin/platform-exams", label: "Platform exams", icon: GraduationCap },
   { href: "/admin/pricing", label: "Pricing & credits", icon: IndianRupee },
   { href: "/admin/bulk-questions", label: "Bulk questions (JSON)", icon: Database },
+  { href: "/admin/linked-sets", label: "Linked sets", icon: Link2 },
   { href: "/admin/articles", label: "Articles", icon: Newspaper },
   { href: "/admin/postable-entries", label: "Postable entries", icon: ListOrdered },
   { href: "/admin/users", label: "Users", icon: Users },

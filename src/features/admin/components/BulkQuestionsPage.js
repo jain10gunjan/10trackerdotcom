@@ -17,9 +17,10 @@ import {
 } from "lucide-react";
 import {
   BRIEFS_SKIP_LABELS,
-  convertBriefsToExamtracker,
+  convertBriefsFiles,
   isBriefsFormat,
 } from "@/lib/briefsToExamtracker";
+import BriefsPatchPanel from "./BriefsPatchPanel";
 
 const SAMPLE_JSON = `[
   {
@@ -208,25 +209,28 @@ export default function AdminBulkQuestionsPage() {
   }, [jsonText, defaultsPayload, importRows]);
 
   const handleBriefsFile = useCallback(async (event) => {
-    const file = event.target.files?.[0];
+    const files = Array.from(event.target.files || []);
     event.target.value = "";
-    if (!file) return;
+    if (!files.length) return;
     setBriefsError("");
     setBriefs(null);
     setBriefsLoading(true);
     try {
-      const parsed = JSON.parse(await file.text());
-      const arr = extractArray(parsed);
-      if (!arr || arr.length === 0) {
-        throw new Error('Use a JSON array or { "questions": [ ... ] }.');
+      const lists = [];
+      for (const file of files) {
+        const arr = extractArray(JSON.parse(await file.text()));
+        if (!arr || arr.length === 0) {
+          throw new Error(`${file.name}: use a JSON array or { "questions": [ ... ] }.`);
+        }
+        if (!isBriefsFormat(arr)) {
+          throw new Error(
+            `${file.name}: not a briefs export (expected id, exam, stem, choices, answer). Paste examtracker rows in the box below instead.`
+          );
+        }
+        lists.push(arr);
       }
-      if (!isBriefsFormat(arr)) {
-        throw new Error(
-          "Not a briefs export (expected id, exam, stem, choices, answer). Paste examtracker rows in the box below instead."
-        );
-      }
-      const result = convertBriefsToExamtracker(arr);
-      setBriefs({ fileName: file.name, ...result });
+      const result = convertBriefsFiles(lists, { dedupeAcrossFiles: true });
+      setBriefs({ fileName: files.map((f) => f.name).join(", "), ...result });
       toast.success(`${result.rows.length} question(s) ready, ${result.skipped.length} skipped`);
     } catch (e) {
       setBriefsError(e?.message || "Could not read file");
@@ -280,10 +284,12 @@ export default function AdminBulkQuestionsPage() {
               Briefs JSON file (exam paper export)
             </h2>
             <p className="mt-1 max-w-xl text-xs text-neutral-600">
-              Upload a briefs export (<code>id, exam, title, subject, theme, subtheme, stem,
-              choices, answer, explanation, passage, images, hi*</code>). It is converted to
-              examtracker rows: slug subject / chapter / topic, paper label in <code>year</code>,
-              random difficulty, images and passages inlined in the question, Hindi fields when
+              Upload one or more briefs exports (<code>id, exam, title, subject, theme, subtheme,
+              stem, choices, answer, explanation, passage, images, hi*</code>) — select all files of
+              an exam together so linked sets split across files stay whole. Converted to examtracker
+              rows: slug subject / chapter / topic, paper label in <code>year</code>, random
+              difficulty (one per linked set), images inlined in the question, passage questions
+              grouped as linked sets with the passage in <code>directionHTML</code>, Hindi fields when
               complete. Rows are saved as <strong>drafts</strong> for review.
             </p>
           </div>
@@ -297,10 +303,11 @@ export default function AdminBulkQuestionsPage() {
             ) : (
               <FileUp className="h-4 w-4" />
             )}
-            {briefsLoading ? "Converting…" : "Choose .json file"}
+            {briefsLoading ? "Converting…" : "Choose .json file(s)"}
             <input
               type="file"
               accept=".json,application/json"
+              multiple
               className="hidden"
               onChange={handleBriefsFile}
               disabled={submitting || briefsLoading}
@@ -321,7 +328,8 @@ export default function AdminBulkQuestionsPage() {
                 ["Chapters", briefs.stats.chapters],
                 ["Papers (year labels)", briefs.stats.papers],
                 ["With image", briefs.stats.withImage],
-                ["With passage", briefs.stats.withPassage],
+                ["Linked sets", `${briefs.stats.linkedSets} (${briefs.stats.withPassage} questions)`],
+                ["Explanation images", briefs.stats.withExplanationImages],
                 ["With Hindi", briefs.stats.withHindi],
                 ["No solution text", briefs.stats.withoutSolution],
                 [
@@ -434,6 +442,8 @@ export default function AdminBulkQuestionsPage() {
           </div>
         )}
       </div>
+
+      <BriefsPatchPanel />
 
       <div className="mb-4 flex flex-col gap-3 rounded-2xl border border-blue-200 bg-blue-50/80 p-4 text-sm text-blue-950 sm:flex-row sm:items-start">
         <Info className="mt-0.5 h-5 w-5 shrink-0 text-blue-700" />

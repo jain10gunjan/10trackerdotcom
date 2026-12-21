@@ -22,6 +22,7 @@ export function localizeQuestionForDisplay(question, lang = 'en') {
     options_C: question.lang_hi_options_c || question.options_C,
     options_D: question.lang_hi_options_d || question.options_D,
     solutiontext: question.lang_hi_solutiontext || question.solutiontext,
+    directionHTML: question.lang_hi_direction_html || question.directionHTML,
   };
 }
 

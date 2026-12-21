@@ -40,6 +40,7 @@ export function canonicalizeQuestionRow(row) {
     'lang_hi_options_d',
     'lang_hi_solutiontext',
     'directionHTML',
+    'lang_hi_direction_html',
     'questionextratext',
   ]) {
     if (typeof next[key] === 'string' && next[key]) {

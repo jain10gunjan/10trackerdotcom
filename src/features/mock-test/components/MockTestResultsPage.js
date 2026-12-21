@@ -265,29 +265,22 @@ export default function TestResultPage() {
   };
 
   const fetchQuestionsData = async (questionIds) => {
-    return supabase
+    const baseCols =
+      "_id, topic, category, difficulty, year, subject, question, options_A, options_B, options_C, options_D, correct_option, solution, questionCode, questionImage, solutiontext, topicList, topic_list";
+    const result = await supabase
       .from("examtracker")
-      .select(`
-        _id,
-        topic,
-        category,
-        difficulty,
-        year,
-        subject,
-        question,
-        options_A,
-        options_B,
-        options_C,
-        options_D,
-        correct_option,
-        solution,
-        questionCode,
-        questionImage,
-        solutiontext,
-        topicList,
-        topic_list
-      `)
+      .select(`${baseCols}, directionHTML, set_id, set_order`)
       .in("_id", questionIds);
+    if (result.error && (result.error.code === "42703" || /set_id|set_order|does not exist/i.test(result.error.message || ""))) {
+      return supabase.from("examtracker").select(baseCols).in("_id", questionIds);
+    }
+    return result;
+  };
+
+  const withSetPassage = (fullQ) => {
+    if (!fullQ?.question) return null;
+    if (!fullQ.set_id || !fullQ.directionHTML) return fullQ.question;
+    return `<div style="margin-bottom:0.75rem;padding:0.75rem;border-left:4px solid #3b82f6;background:#eff6ff;border-radius:0 0.5rem 0.5rem 0">${fullQ.directionHTML}</div>${fullQ.question}`;
   };
 
   const buildMaps = (questionsData, answers) => {
@@ -334,7 +327,7 @@ export default function TestResultPage() {
         isAttempted: Boolean(ans?.userAnswer),
         isMarkedForReview: ans?.isMarkedForReview ?? false,
         hasFullData: !!fullQ,
-        questionText: fullQ?.question || q.question || "Question text not available",
+        questionText: withSetPassage(fullQ) || q.question || "Question text not available",
         options: fullQ
           ? { A: fullQ.options_A, B: fullQ.options_B, C: fullQ.options_C, D: fullQ.options_D }
           : (q.options || {}),

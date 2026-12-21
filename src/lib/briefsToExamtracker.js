@@ -1,13 +1,14 @@
 /**
  * Convert "briefs" JSON exports (e.g. SSC CGL papers: id, exam, title, subject,
- * theme, subtheme, stem, choices, answer, explanation, passage, images, hi*)
- * into examtracker rows matching the existing SSC-CGL conventions:
- * slug subject/chapter/topic, paper-slug `year`, and images / passages inlined
- * into `question` HTML (practice queries do not select questionImage/directionHTML).
+ * theme, subtheme, stem, choices, answer, explanation, passage, images, hi*,
+ * hiPassage, explanationImages) into examtracker rows: slug subject/chapter/topic,
+ * paper-slug `year`, images inlined into `question` HTML, and passage questions
+ * grouped into linked sets (`set_id`, `set_order`, passage in `directionHTML`).
  */
 
+import { difficultyForKey } from "./questionSets.js";
+
 const OPTION_LETTERS = ["A", "B", "C", "D"];
-const DIFFICULTIES = ["easy", "medium", "hard"];
 
 const MONTHS = {
   jan: "jan", feb: "feb", mar: "mar", apr: "apr", may: "may", jun: "jun",
@@ -110,17 +111,6 @@ function imageHtml(url) {
   return `<p><img alt="" src="${escapeAttr(url)}" /></p>`;
 }
 
-/** FNV-1a hash → stable pseudo-random difficulty per question id (re-imports keep the same value). */
-export function difficultyForId(id) {
-  let hash = 0x811c9dc5;
-  const s = String(id);
-  for (let i = 0; i < s.length; i++) {
-    hash ^= s.charCodeAt(i);
-    hash = Math.imul(hash, 0x01000193);
-  }
-  return DIFFICULTIES[(hash >>> 0) % DIFFICULTIES.length];
-}
-
 /**
  * "SSC CGL Tier I - 26th September 2025 Shift 3" / "SSC CGL 2025 | 12 Sep Shift 3"
  * → "ssc-cgl-2025-held-on-26-sep-2025-shift-3" (same shape as existing SSC-CGL rows).
@@ -177,17 +167,99 @@ export function isBriefsFormat(list) {
   );
 }
 
-/**
- * @param {object[]} records briefs export array
- * @returns {{ rows: object[], skipped: {id: string, reason: string, detail?: string}[], warnings: {id: string, message: string}[], stats: object }}
- */
-export function convertBriefsToExamtracker(records) {
-  const rows = [];
-  const skipped = [];
-  const warnings = [];
-  const seen = new Map();
-  let passageCount = 0;
+function normalizePassage(value) {
+  return String(value ?? "").replace(/\s+/g, " ").trim().toLowerCase();
+}
 
+function wordSet(text) {
+  return new Set(text.split(/[^\p{L}\p{N}]+/u).filter(Boolean));
+}
+
+/** Near-identical passages (source typos like "42nd" vs "42"): word-set Jaccard ≥ 0.9. */
+function similarPassages(a, b) {
+  const wa = wordSet(a);
+  const wb = wordSet(b);
+  if (!wa.size || !wb.size) return false;
+  let common = 0;
+  for (const w of wa) if (wb.has(w)) common += 1;
+  return common / (wa.size + wb.size - common) >= 0.9;
+}
+
+function mostCommon(values) {
+  const counts = new Map();
+  for (const v of values) counts.set(v, (counts.get(v) || 0) + 1);
+  let best = null;
+  let bestCount = 0;
+  for (const [v, c] of counts) {
+    if (c > bestCount) {
+      best = v;
+      bestCount = c;
+    }
+  }
+  return best;
+}
+
+const byNumber = (a, b) =>
+  (Number(a.number) || 0) - (Number(b.number) || 0) || String(a.id).localeCompare(String(b.id));
+
+/**
+ * Passage questions of one paper (exam + title) form a linked set when their passages
+ * match after whitespace/case normalisation, or are near-identical and the question
+ * numbers are adjacent. Members are ordered by paper `number`; the set's passage is
+ * the most common variant among its members.
+ *
+ * @returns {{ byId: Map<string, { setId: string, setOrder: number, passage: string, hiPassage: string|null }>, merged: string[][] }}
+ */
+function buildSets(kept) {
+  const papers = new Map();
+  for (const r of kept) {
+    if (!isNonEmptyString(r.passage)) continue;
+    const key = `${String(r.exam).trim()}||${String(r.title ?? "").trim()}`;
+    papers.set(key, [...(papers.get(key) || []), r]);
+  }
+
+  const byId = new Map();
+  const merged = [];
+  for (const records of papers.values()) {
+    records.sort(byNumber);
+    const groups = [];
+    for (const r of records) {
+      const norm = normalizePassage(r.passage);
+      let group = groups.find((g) => g.norms.has(norm));
+      if (!group) {
+        const last = groups[groups.length - 1];
+        const lastNumber = Number(last?.members[last.members.length - 1].number);
+        if (last && Number(r.number) === lastNumber + 1 && similarPassages(norm, [...last.norms][0])) {
+          group = last;
+          group.fuzzy = true;
+        }
+      }
+      if (!group) {
+        group = { norms: new Set(), members: [], fuzzy: false };
+        groups.push(group);
+      }
+      group.norms.add(norm);
+      group.members.push(r);
+    }
+
+    for (const { members, fuzzy } of groups) {
+      members.sort(byNumber);
+      const first = members[0];
+      const prefix = paperYearLabel(first) || `${slugify(first.exam)}-${slugify(first.year)}`;
+      const anchor = Number.isFinite(Number(first.number)) ? Number(first.number) : first.id.trim();
+      const setId = `${prefix}-set-${anchor}`;
+      const passage = mostCommon(members.map((m) => m.passage.trim()));
+      const hiPassage = mostCommon(members.map((m) => m.hiPassage).filter(isNonEmptyString).map((p) => p.trim()));
+      members.forEach((m, i) => byId.set(m.id.trim(), { setId, setOrder: i + 1, passage, hiPassage }));
+      if (fuzzy) merged.push(members.map((m) => m.id.trim()));
+    }
+  }
+  return { byId, merged };
+}
+
+/** Validity / image / option / duplicate checks for one file; returns records to convert. */
+function filterRecords(records, skipped, seen) {
+  const kept = [];
   for (let index = 0; index < (records || []).length; index++) {
     const r = records[index];
     const id = isNonEmptyString(r?.id) ? r.id.trim() : "";
@@ -223,6 +295,60 @@ export function convertBriefsToExamtracker(records) {
       continue;
     }
     seen.set(key, id);
+    kept.push(r);
+  }
+  return kept;
+}
+
+/**
+ * @param {object[]} records briefs export array
+ */
+export function convertBriefsToExamtracker(records) {
+  return convertBriefsFiles([records], { dedupeAcrossFiles: true });
+}
+
+/**
+ * Convert one or more briefs files. Linked sets are grouped across all files (a set can
+ * be split between exports). Duplicate detection runs per file unless `dedupeAcrossFiles`,
+ * which reproduces the `_id`s of earlier one-file-at-a-time imports when false.
+ *
+ * @param {object[][]} files
+ * @param {{ dedupeAcrossFiles?: boolean }} [options]
+ * @returns {{
+ *   rows: object[],
+ *   skipped: {id: string, reason: string, detail?: string}[],
+ *   warnings: {id: string, message: string}[],
+ *   flags: Record<string, { set: boolean, explanationImages: boolean, hiPassage: boolean }>,
+ *   stats: object
+ * }}
+ */
+export function convertBriefsFiles(files, { dedupeAcrossFiles = true } = {}) {
+  const rows = [];
+  const skipped = [];
+  const warnings = [];
+  const flags = {};
+  const total = files.reduce((n, list) => n + (list || []).length, 0);
+
+  const sharedSeen = new Map();
+  const kept = files.flatMap((list) => filterRecords(list, skipped, dedupeAcrossFiles ? sharedSeen : new Map()));
+
+  const { byId: sets, merged } = buildSets(kept);
+  for (const ids of merged) {
+    warnings.push({
+      id: ids[0],
+      message: `Passage wording differs slightly within one set — grouped together (${ids.join(", ")})`,
+    });
+  }
+
+  for (const r of kept) {
+    const id = r.id.trim();
+    const choices = r.choices;
+    const answer = String(r.answer).trim().toUpperCase();
+    const images = Array.isArray(r.images) ? r.images.filter(isNonEmptyString) : [];
+    const explanationImages = Array.isArray(r.explanationImages)
+      ? r.explanationImages.filter(isNonEmptyString)
+      : [];
+    const set = sets.get(id) || null;
 
     const sourceSubject = slugify(r.subject);
     const subject = SUBJECT_MAP[sourceSubject] || sourceSubject;
@@ -236,8 +362,7 @@ export function convertBriefsToExamtracker(records) {
     }
 
     const imageBlock = images.map(imageHtml).join("");
-    const passageBlock = isNonEmptyString(r.passage) ? `<p>${plainTextToHtml(r.passage)}</p>` : "";
-    const question = `${passageBlock}<p>${plainTextToHtml(r.stem)}</p>${imageBlock}`;
+    const explanationImageBlock = explanationImages.map(imageHtml).join("");
 
     const row = {
       _id: id,
@@ -245,9 +370,9 @@ export function convertBriefsToExamtracker(records) {
       subject,
       chapter,
       topic,
-      difficulty: difficultyForId(id),
+      difficulty: difficultyForKey(set ? set.setId : id),
       year: yearLabel || String(r.year ?? ""),
-      question,
+      question: `<p>${plainTextToHtml(r.stem)}</p>${imageBlock}`,
       options_A: plainTextToHtml(choices[0]),
       options_B: plainTextToHtml(choices[1]),
       options_C: plainTextToHtml(choices[2]),
@@ -256,19 +381,30 @@ export function convertBriefsToExamtracker(records) {
       status: "draft",
     };
 
-    if (isNonEmptyString(r.explanation)) {
-      row.solutiontext = `<p>${plainTextToHtml(r.explanation)}</p>`;
+    if (set) {
+      row.set_id = set.setId;
+      row.set_order = set.setOrder;
+      row.directionHTML = `<p>${plainTextToHtml(set.passage)}</p>`;
+      if (set.hiPassage) {
+        row.lang_hi_direction_html = `<p>${plainTextToHtml(set.hiPassage)}</p>`;
+      }
+    }
+
+    if (isNonEmptyString(r.explanation) || explanationImageBlock) {
+      const text = isNonEmptyString(r.explanation) ? `<p>${plainTextToHtml(r.explanation)}</p>` : "";
+      row.solutiontext = `${text}${explanationImageBlock}`;
     }
 
     const hiChoices = Array.isArray(r.hiChoices) ? r.hiChoices : [];
     if (isNonEmptyString(r.hiStem) && hiChoices.length === 4 && hiChoices.every(isNonEmptyString)) {
-      row.lang_hi_question_text = `${passageBlock}<p>${plainTextToHtml(r.hiStem)}</p>${imageBlock}`;
+      row.lang_hi_question_text = `<p>${plainTextToHtml(r.hiStem)}</p>${imageBlock}`;
       row.lang_hi_options_a = plainTextToHtml(hiChoices[0]);
       row.lang_hi_options_b = plainTextToHtml(hiChoices[1]);
       row.lang_hi_options_c = plainTextToHtml(hiChoices[2]);
       row.lang_hi_options_d = plainTextToHtml(hiChoices[3]);
-      if (isNonEmptyString(r.hiExplanation)) {
-        row.lang_hi_solutiontext = `<p>${plainTextToHtml(r.hiExplanation)}</p>`;
+      if (isNonEmptyString(r.hiExplanation) || explanationImageBlock) {
+        const text = isNonEmptyString(r.hiExplanation) ? `<p>${plainTextToHtml(r.hiExplanation)}</p>` : "";
+        row.lang_hi_solutiontext = `${text}${explanationImageBlock}`;
       }
     } else if (isNonEmptyString(r.hiStem)) {
       warnings.push({ id, message: "Hindi translation incomplete (options missing) — Hindi fields left empty" });
@@ -278,7 +414,11 @@ export function convertBriefsToExamtracker(records) {
       warnings.push({ id, message: "Source text has garbled “\\$” sequences — check wording in review" });
     }
 
-    if (passageBlock) passageCount += 1;
+    flags[id] = {
+      set: Boolean(set),
+      explanationImages: explanationImages.length > 0,
+      hiPassage: Boolean(row.lang_hi_direction_html),
+    };
     rows.push(row);
   }
 
@@ -290,7 +430,8 @@ export function convertBriefsToExamtracker(records) {
     }, {});
 
   const stats = {
-    total: (records || []).length,
+    total,
+    files: files.length,
     converted: rows.length,
     skipped: skipped.length,
     skippedByReason: tally(skipped, (s) => s.reason),
@@ -299,10 +440,13 @@ export function convertBriefsToExamtracker(records) {
     chapters: new Set(rows.map((row) => `${row.subject}/${row.chapter}`)).size,
     papers: new Set(rows.map((row) => row.year)).size,
     withImage: rows.filter((row) => row.question.includes("<img")).length,
-    withPassage: passageCount,
+    withPassage: rows.filter((row) => row.set_id).length,
+    linkedSets: new Set(rows.map((row) => row.set_id).filter(Boolean)).size,
+    withExplanationImages: Object.values(flags).filter((f) => f.explanationImages).length,
     withHindi: rows.filter((row) => row.lang_hi_question_text).length,
+    withHindiPassage: Object.values(flags).filter((f) => f.hiPassage).length,
     withoutSolution: rows.filter((row) => !row.solutiontext).length,
   };
 
-  return { rows, skipped, warnings, stats };
+  return { rows, skipped, warnings, flags, stats };
 }

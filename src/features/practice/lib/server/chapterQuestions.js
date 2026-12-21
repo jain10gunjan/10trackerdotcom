@@ -36,6 +36,36 @@ const QUESTION_SELECT_NO_HI =
 const QUESTION_SELECT_LEGACY_NO_HI =
   '_id, question, options_A, options_B, options_C, options_D, correct_option, solution, solutiontext, difficulty, year, subject, chapter, topic';
 
+const SET_SELECT = 'directionHTML, lang_hi_direction_html, set_id, set_order';
+
+/** Linked-set columns first; older variants stay as fallbacks until the set migration has run. */
+const QUESTION_SELECT_ATTEMPTS = [
+  `${QUESTION_SELECT}, ${SET_SELECT}`,
+  `${QUESTION_SELECT_LEGACY}, ${SET_SELECT}`,
+  QUESTION_SELECT,
+  QUESTION_SELECT_LEGACY,
+  QUESTION_SELECT_NO_HI,
+  QUESTION_SELECT_LEGACY_NO_HI,
+];
+
+const hasSetColumns = (selectCols) => selectCols.includes('set_id');
+
+/** Questions stay in `_id` order; linked-set members follow, kept together in set_order. */
+function applyPracticeOrder(query, withSets) {
+  if (!withSets) return query.order('_id', { ascending: true });
+  return query
+    .order('set_id', { ascending: true, nullsFirst: true })
+    .order('set_order', { ascending: true, nullsFirst: true })
+    .order('_id', { ascending: true });
+}
+
+/** The shared passage is shown only for linked-set members (other rows keep their old display). */
+function keepDirectionForSetsOnly(row) {
+  if (!row || row.set_id) return row;
+  const { directionHTML: _d, lang_hi_direction_html: _h, ...rest } = row;
+  return rest;
+}
+
 function isMissingHindiColumnError(error) {
   const msg = String(error?.message || '');
   return (
@@ -191,7 +221,7 @@ async function headCount(supabase, scope, matchedChapter, difficulty, topic = nu
 }
 
 async function enrichQuestions(questions, { mirrorImages = false } = {}) {
-  let rows = (questions ?? []).map(canonicalizeQuestionRow);
+  let rows = (questions ?? []).map(keepDirectionForSetsOnly).map(canonicalizeQuestionRow);
   if (mirrorImages && process.env.PRACTICE_MIRROR_IMAGES !== '0') {
     rows = await Promise.all(
       rows.map((q) => rewriteGateImagesInQuestion(q).catch(() => q))
@@ -329,12 +359,13 @@ async function runChapterSelect({
   const supabase = getSupabase();
   const offset = (page - 1) * limit;
 
-  let query = supabase
-    .from('examtracker')
-    .select(selectCols, { count: 'exact' })
-    .eq('category', scope.categoryKey)
-    .order('_id', { ascending: true })
-    .range(offset, offset + limit - 1);
+  let query = applyPracticeOrder(
+    supabase
+      .from('examtracker')
+      .select(selectCols, { count: 'exact' })
+      .eq('category', scope.categoryKey),
+    hasSetColumns(selectCols)
+  ).range(offset, offset + limit - 1);
 
   query = applyPublishedOnly(query);
   query = applyChapterFilter(query, matchedChapter || scope.chapterRaw, scope.chapterCandidates);
@@ -382,16 +413,10 @@ export async function fetchChapterQuestionsServer({
   const topicFilter = String(topic || '').trim() || null;
   const yearFilter = normalizeYearFilter(year);
 
-  const selectAttempts = [
-    QUESTION_SELECT,
-    QUESTION_SELECT_LEGACY,
-    QUESTION_SELECT_NO_HI,
-    QUESTION_SELECT_LEGACY_NO_HI,
-  ];
   let data = null;
   let count = null;
   let error = null;
-  for (const selectCols of selectAttempts) {
+  for (const selectCols of QUESTION_SELECT_ATTEMPTS) {
     ({ data, count, error } = await runChapterSelect({
       scope,
       matchedChapter,
@@ -460,11 +485,10 @@ export async function fetchChapterQuestionIdsServer({
   const yearFilter = normalizeYearFilter(year);
 
   const runIds = async (selectCols) => {
-    let query = supabase
-      .from('examtracker')
-      .select(selectCols)
-      .eq('category', scope.categoryKey)
-      .order('_id', { ascending: true });
+    let query = applyPracticeOrder(
+      supabase.from('examtracker').select(selectCols).eq('category', scope.categoryKey),
+      hasSetColumns(selectCols)
+    );
 
     query = applyPublishedOnly(query);
     query = applyChapterFilter(query, matchedChapter || scope.chapterRaw, scope.chapterCandidates);
@@ -478,9 +502,16 @@ export async function fetchChapterQuestionIdsServer({
     return query;
   };
 
-  let { data, error } = await runIds('_id, chapter, chapter_slug');
-  if (error && isMissingChapterSlugError(error)) {
-    ({ data, error } = await runIds('_id, chapter'));
+  let data = null;
+  let error = null;
+  for (const selectCols of [
+    '_id, chapter, chapter_slug, set_id, set_order',
+    '_id, chapter, set_id, set_order',
+    '_id, chapter, chapter_slug',
+    '_id, chapter',
+  ]) {
+    ({ data, error } = await runIds(selectCols));
+    if (!error || !isMissingChapterSlugError(error)) break;
   }
   if (error) throw error;
 
@@ -504,15 +535,9 @@ export async function fetchChapterQuestionBodiesServer(ids) {
   const safeIds = unique.filter((id) => /^[a-zA-Z0-9_-]{1,64}$/.test(id)).slice(0, 20);
   if (!safeIds.length) return { questions: [] };
 
-  const bodySelectAttempts = [
-    QUESTION_SELECT,
-    QUESTION_SELECT_LEGACY,
-    QUESTION_SELECT_NO_HI,
-    QUESTION_SELECT_LEGACY_NO_HI,
-  ];
   let data = null;
   let error = null;
-  for (const selectCols of bodySelectAttempts) {
+  for (const selectCols of QUESTION_SELECT_ATTEMPTS) {
     ({ data, error } = await applyPublishedOnly(
       supabase.from('examtracker').select(selectCols).in('_id', safeIds)
     ));

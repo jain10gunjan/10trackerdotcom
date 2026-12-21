@@ -910,19 +910,27 @@ export default function EnhancedMobileMockTestPage() {
       const questionIds = questionData.map(q => q.question_id).filter(Boolean);
       const batchSize = 20;
       let allQuestions = [];
+      const baseCols = '_id, question, options_A, options_B, options_C, options_D, correct_option, solution, subject, topic, difficulty';
+      let withSetCols = true;
 
       for (let i = 0; i < questionIds.length; i += batchSize) {
         const batch = questionIds.slice(i, i + batchSize);
-        const { data: batchQuestions, error: batchError } = await supabase
-          .from('examtracker')
-          .select(`
-            _id, question, options_A, options_B, options_C, options_D, 
-            correct_option, solution, subject, topic, difficulty
-          `)
-          .in('_id', batch);
+        const runBatch = () =>
+          supabase
+            .from('examtracker')
+            .select(withSetCols ? `${baseCols}, directionHTML, set_id, set_order` : baseCols)
+            .in('_id', batch);
+        let { data: batchQuestions, error: batchError } = await runBatch();
+        if (batchError && withSetCols && (batchError.code === '42703' || /set_id|set_order|does not exist/i.test(batchError.message || ''))) {
+          withSetCols = false;
+          ({ data: batchQuestions, error: batchError } = await runBatch());
+        }
 
         if (batchError) throw batchError;
-        allQuestions = [...allQuestions, ...(batchQuestions || [])];
+        allQuestions = [
+          ...allQuestions,
+          ...(batchQuestions || []).map((q) => (q.set_id ? q : { ...q, directionHTML: null })),
+        ];
       }
 
       if (usesMhtCetMarking(examcategory)) {
@@ -2061,6 +2069,17 @@ export default function EnhancedMobileMockTestPage() {
                 </div>
 
                 <MathJax hideUntilTypeset={"first"} inline dynamic>
+                  {state.currentQuestion.directionHTML ? (
+                    <div className="mb-4 rounded-r-xl border-l-4 border-blue-500 bg-blue-50 p-3 text-sm md:text-base leading-relaxed text-neutral-900">
+                      <p className="mb-1 text-[11px] font-semibold uppercase tracking-wide text-blue-700">
+                        Passage{state.currentQuestion.set_order ? ` · part ${state.currentQuestion.set_order}` : ''}
+                      </p>
+                      <div
+                        className="prose max-w-none break-words [&_img]:h-auto [&_img]:max-w-full"
+                        dangerouslySetInnerHTML={{ __html: state.currentQuestion.directionHTML }}
+                      />
+                    </div>
+                  ) : null}
                   <div
                     dangerouslySetInnerHTML={{ __html: state.currentQuestion.question }}
                     className="text-base md:text-lg mb-5 md:mb-6 prose max-w-none leading-relaxed text-neutral-900"
